@@ -20,6 +20,19 @@ if [ "$drush_version" = 15 ]; then
 fi
 composer -d "$dir" require --no-interaction "drush/drush:^$drush_version" 'davereid/drush-helper:*@dev'
 
+# Drush 15 has no drush command of its own: it adds its commands to core's dr.
+drush="$dir/vendor/bin/drush"
+if [ "$drush_version" -lt 15 ]; then
+  # Fails if Drush doesn't discover the command, so the exit code checks below can't pass by accident.
+  "$drush" help drupal:installed >/dev/null
+
+  # Before the database is configured, as in a fresh codebase.
+  if "$drush" drupal:installed; then
+    echo "FAIL: drupal:installed exited 0 before install" >&2
+    exit 1
+  fi
+fi
+
 # Configure the database before install, as hosts do: dr only finds the command when Drupal can boot (#19).
 settings="$dir/web/sites/default/settings.php"
 cp "$dir/web/sites/default/default.settings.php" "$settings"
@@ -31,18 +44,6 @@ cat >>"$settings" <<PHP
   'autoload' => 'core/modules/sqlite/src/Driver/Database/sqlite/',
 ];
 PHP
-
-# Drush 15 has no drush command of its own: it adds its commands to core's dr.
-drush="$dir/vendor/bin/drush"
-if [ "$drush_version" -lt 15 ]; then
-  # Fails if Drush doesn't discover the command, so the exit code checks below can't pass by accident.
-  "$drush" help drupal:installed >/dev/null
-
-  if "$drush" drupal:installed; then
-    echo "FAIL: drupal:installed exited 0 before install" >&2
-    exit 1
-  fi
-fi
 
 # Drupal 11.4 and later also have core's dr command.
 dr="$dir/vendor/bin/dr"
