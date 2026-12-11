@@ -43,6 +43,19 @@ jobs:
           - drupal: 11
             drush: 13
             php: '8.6'
+          - drupal: 11
+            drush: 14
+            php: '8.4'
+          - drupal: 12
+            drush: 14
+            php: '8.6'
+          - drupal: 11
+            drush: 15
+            php: '8.3'
+          # Drush 15.0.0-rc1 can't be installed on Drupal 12: drupal-code-generator doesn't allow Symfony 8.
+          - drupal: 11
+            drush: 15
+            php: '8.6'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
