@@ -32,6 +32,24 @@ else
 fi
 ```
 
+## Helpers for Drush commands
+
+Drush passes every option given on the command line to the subprocesses it starts, including your command's own options. When your command runs a batch, `--format=csv` makes Drush 13 and 14's `batch:process` subprocess fail with "Output is empty", and a repeated option becomes `Array` with an "Array to string conversion" warning ([drush-ops/drush#6711](https://github.com/drush-ops/drush/issues/6711)).
+
+`DaveReid\DrushHelper\DrushHelper` passes on only Drush's global options, such as `--yes` and `-v`. Composer autoloads it, so Drush 12 to 14 commands can use it without a Drupal module:
+
+- `DrushHelper::processBatch(string $command = 'batch:process', array $args = []): mixed` runs the batch, like `drush_backend_batch_process()`, and returns what it returns.
+- `DrushHelper::getGlobalOptions(): array` returns the options to pass to your own subprocesses, such as with `Drush::drush()`.
+
+```php
+use DaveReid\DrushHelper\DrushHelper;
+
+batch_set($batch);
+DrushHelper::processBatch();
+```
+
+Drush 15 has no `Drush` class or `drush_backend_batch_process()`, so these don't work there: its commands run on Drupal core's `dr`, which runs batches without a Drush subprocess.
+
 ## Development
 
 `tests/functional.sh` installs the package into a new Drupal project with SQLite and runs the commands. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions:
