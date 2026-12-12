@@ -26,29 +26,45 @@ if [ "$drush_version" -lt 15 ]; then
   # Fails if Drush doesn't discover the command, so the exit code checks below can't pass by accident.
   "$drush" help drupal:installed >/dev/null
 
+  # Before the database is configured, as in a fresh codebase.
   if "$drush" drupal:installed; then
     echo "FAIL: drupal:installed exited 0 before install" >&2
     exit 1
   fi
 fi
 
+# Configure the database before install, as hosts do: dr only finds the command when Drupal can boot (#19).
+settings="$dir/web/sites/default/settings.php"
+cp "$dir/web/sites/default/default.settings.php" "$settings"
+cat >>"$settings" <<PHP
+\$databases['default']['default'] = [
+  'driver' => 'sqlite',
+  'database' => '$dir/db.sqlite',
+  'namespace' => 'Drupal\\\\sqlite\\\\Driver\\\\Database\\\\sqlite',
+  'autoload' => 'core/modules/sqlite/src/Driver/Database/sqlite/',
+];
+PHP
+
 # Drupal 11.4 and later also have core's dr command.
 dr="$dir/vendor/bin/dr"
-if [ -x "$dr" ] && "$dr" drupal:installed; then
-  echo "FAIL: dr drupal:installed exited 0 before install" >&2
-  exit 1
+if [ -x "$dr" ]; then
+  # Fails if dr doesn't discover the command, so the exit code check below can't pass by accident.
+  "$dr" help drupal:installed >/dev/null
+  if "$dr" drupal:installed; then
+    echo "FAIL: dr drupal:installed exited 0 before install" >&2
+    exit 1
+  fi
 fi
 
 if [ "$drush_version" -lt 15 ]; then
-  "$drush" site:install --yes --db-url="sqlite://localhost/$dir/db.sqlite" minimal
+  "$drush" site:install --yes minimal
   "$drush" drupal:installed
 else
-  # Core's install command uses SQLite.
+  # Drush 15 has no site:install, and core's install refuses to run when settings.php exists.
+  rm "$settings"
   "$dr" install --no-interaction minimal
 fi
 if [ -x "$dr" ]; then
-  # Fails if dr doesn't discover the command.
-  "$dr" help drupal:installed >/dev/null
   "$dr" drupal:installed
 fi
 echo "PASS"
