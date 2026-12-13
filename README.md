@@ -42,11 +42,30 @@ These work for modules and themes. Drupal records each `hook_post_update_NAME()`
   - removed post-update hooks (`hook_removed_post_updates()`)
 
   Installing a module or theme records its post-update hooks as run without running them. With `drush`, they also take `--format` and `--filter`.
-- `updatedb:post-update-reset <extension> <name>` and `deploy:hook-reset <extension> <name>` mark a hook as not run, so the next `updatedb` or `deploy:hook` runs it again. Without a hook name, they ask which hooks to reset: given only an extension, the list starts with "All", for every hook of that extension that has run. `module:post-update:reset` and `mpur` are aliases, for the name the command had in the [Helper](https://www.drupal.org/project/helper) module.
+- `updatedb:post-update-reset <extension> <name>` and `deploy:hook-reset <extension> <name>` mark a hook as not run, so the next `updatedb` or `deploy:hook` runs it again. They ask for confirmation, and log each reset in Drupal's log. Without a hook name, they ask which hooks to reset: given only an extension, the list starts with "All", for every hook of that extension that has run. `module:post-update:reset` and `mpur` are aliases, for the name the command had in the [Helper](https://www.drupal.org/project/helper) module.
 
 ```shell
 drush updatedb:post-update-list --filter=status=pending
 drush deploy:hook-reset my_module set_front_page
+```
+
+### Schema versions
+
+A module's schema version is the last `hook_update_N()` it ran, and `updatedb` runs the ones after it. Without a module, these ask for one, with autocomplete. Helper's names for them, `module:schema-version:get`, `set`, and `delete`, and `msvg`, `msvs`, and `msvd`, are aliases. Helper's `module:schema-version:cleanup` and `msvc` are aliases of `updatedb:schema-delete`, which offers removed modules' schema versions when no module is given.
+
+- `updatedb:schema-list [module]` lists the schema version of each module, or of the one you name. Its columns:
+  - the newest `hook_update_N()`
+  - `hook_update_last_removed()`
+  - the status: `current`, `pending`, or `removed`, for a schema version left by a module that was removed without being uninstalled
+- `updatedb:schema-get [module]` prints a module's schema version.
+- `updatedb:schema-set [module] [version]` sets it, so `updatedb` runs the updates after it again. The version can be a number, or relative to the current one, such as `current-1`. Without one, it asks, offering the updates below the current version. It refuses a version below the module's `hook_update_last_removed()`, since `updatedb` would then refuse to run the module's updates.
+- `updatedb:schema-delete [module]` deletes a schema version. Without a module, it asks which removed modules' schema versions to delete, with "All" first. With `--no-interaction`, it deletes all of them, as Helper's `module:schema-version:cleanup` did.
+
+`updatedb:schema-set` and `updatedb:schema-delete` ask for confirmation, showing the schema versions they'll set or delete, and log each change in Drupal's log.
+
+```shell
+drush updatedb:schema-set my_module current-1
+drush updatedb:schema-delete
 ```
 
 ### Search
