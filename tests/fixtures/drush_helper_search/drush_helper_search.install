@@ -1,0 +1,31 @@
+<?php
+
+/**
+ * @file
+ * Adds content to index.
+ */
+
+declare(strict_types=1);
+
+use Drupal\node\Entity\Node;
+use Drupal\node\Entity\NodeType;
+use Drupal\search\Entity\SearchPage;
+
+/**
+ * Implements hook_install().
+ */
+function drush_helper_search_install(): void {
+  // Two items per batch, so the checks can tell one batch from all of them.
+  \Drupal::configFactory()->getEditable('search.settings')->set('index.cron_limit', 2)->save();
+  // node_search comes from the Standard profile before Drupal 11.4, and from
+  // the search_node module since. The second page shares its index.
+  foreach (['node_search' => 'Content', 'drush_helper_search' => 'Second content search'] as $id => $label) {
+    if (!SearchPage::load($id)) {
+      SearchPage::create(['id' => $id, 'label' => $label, 'path' => $id, 'plugin' => 'node_search'])->save();
+    }
+  }
+  NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
+  foreach (range(1, 5) as $i) {
+    Node::create(['type' => 'page', 'title' => "Page $i"])->save();
+  }
+}

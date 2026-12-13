@@ -49,6 +49,21 @@ drush updatedb:post-update-list --filter=status=pending
 drush deploy:hook-reset my_module set_front_page
 ```
 
+### Search
+
+These need the Search module: deprecated in Drupal 11 core and removed in Drupal 12, where the [Search](https://www.drupal.org/project/search) project replaces it (it also supports Drupal 11.5). They work on every enabled search page that keeps an index, such as the content search.
+
+- `search:status [page]` shows how many items each page has indexed and has remaining.
+- `search:index [page]` indexes one batch of each page, like a cron run. `--limit=500` indexes at least 500 items, rounded up to whole batches of the `index.cron_limit` setting, and `--limit=0` indexes everything remaining. With more than one page, Drush indexes each in its own process, while `dr` indexes them in turn.
+- `search:reset [page]` marks pages for reindexing, so their content is indexed again gradually. `--clear` empties their index instead.
+
+Without a page, `search:index` and `search:reset` ask which one, with "All search pages" as the default. `--all`, or running without interaction, uses every page without asking.
+
+```shell
+drush search:index --all --limit=0
+drush search:reset node_search --clear
+```
+
 ## Helpers for Drush commands
 
 Drush passes every option given on the command line to the subprocesses it starts, including your command's own options. When your command runs a batch, `--format=csv` makes Drush 13 and 14's `batch:process` subprocess fail with "Output is empty", and a repeated option becomes `Array` with an "Array to string conversion" warning ([drush-ops/drush#6711](https://github.com/drush-ops/drush/issues/6711)).
