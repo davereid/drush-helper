@@ -18,3 +18,5 @@ parameters:
     -
       identifier: missingType.iterableValue
       path: tests/modules/*
+  # Some code runs only with some Drush or Drupal majors, so an ignore can be unmatched on the others.
+  reportUnmatchedIgnoredErrors: false

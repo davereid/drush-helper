@@ -99,33 +99,47 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: composer
-      # Builds Drupal around the checkout as ddev poser does.
-      - name: Build Drupal
-        env:
-          COMPOSER: composer.contrib.json
-          DRUPAL_CORE: ^${{ matrix.drupal }}
-          DRUSH_VERSION: ${{ matrix.drush }}
-          IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
-          _WEB_ROOT: web
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/expand_composer_json.php" https://git.drupalcode.org/project/gitlab_templates/-/raw/293f46e0989560d34acbef1ef0ffab02a6c950b8/scripts/expand_composer_json.php # 1.17.7
-          php "$RUNNER_TEMP/expand_composer_json.php" drush_helper
-          # Drupal 12 moved the Search module from core to the drupal/search project.
-          if [ "${DRUPAL_CORE#^}" -ge 12 ]; then
-            composer require --no-update --dev drupal/search
-          fi
-          composer update --no-interaction --no-progress --with "drush/drush:^$DRUSH_VERSION"
-          # Kernel tests find the test modules in tests/modules and tests/themes here.
-          mkdir -p web/modules/custom/drush_helper
-          ln -s "$PWD/tests" web/modules/custom/drush_helper/tests
+      - uses: ./.github/actions/build-drupal
+        with:
+          drupal: ${{ matrix.drupal }}
+          drush: ${{ matrix.drush }}
       # An absolute path, since PHPUnit 9 (Drupal 10) runs each test in a child process.
       - run: vendor/bin/phpunit --bootstrap "$PWD/web/core/tests/bootstrap.php" tests/src
-      # Once, on the versions DDEV uses by default: some code only runs with some Drush majors.
+
+  lint-code:
+    # Job names are the ci ruleset's required checks: update it when they change.
+    name: Lint code, Drupal ${{ matrix.drupal }}, Drush ${{ matrix.drush }}, PHP ${{ matrix.php }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Check out the repository.
+    strategy:
+      fail-fast: false
+      matrix:
+        # The oldest and newest Drupal and PHP, so PHPStan finds deprecations and code that only one of them has.
+        include:
+          - drupal: 11
+            drush: 13
+            php: '8.3'
+          - drupal: 12
+            drush: 14
+            php: '8.6'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer
+      - run: composer validate --strict
+      - uses: ./.github/actions/build-drupal
+        with:
+          drupal: ${{ matrix.drupal }}
+          drush: ${{ matrix.drush }}
       - name: Check Drupal coding standards
-        if: ${{ !cancelled() && matrix.drupal == 11 }}
         run: vendor/bin/phpcs
       - name: Run PHPStan
-        if: ${{ !cancelled() && matrix.drupal == 11 }}
+        if: ${{ !cancelled() }} # Also report PHPStan's findings when phpcs fails.
         run: vendor/bin/phpstan analyse --no-progress
 
   lint-actions:

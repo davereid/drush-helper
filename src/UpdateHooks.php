@@ -67,7 +67,7 @@ final class UpdateHooks {
   private static function createDeployRegistry(ContainerInterface $container): UpdateRegistry {
     // Drush 12 and 13 build it for their own deploy:hook command, which also
     // covers Drupal 10's older constructors.
-    // @phpstan-ignore function.alreadyNarrowedType (Drush 14 and 15 don't have it.)
+    // @phpstan-ignore function.alreadyNarrowedType, function.impossibleType (Only Drush 12 and 13 have it.)
     if (method_exists(DeployHookCommands::class, 'getRegistry')) {
       return DeployHookCommands::getRegistry();
     }
@@ -84,6 +84,7 @@ final class UpdateHooks {
     if (property_exists(UpdateRegistry::class, 'memoryCache')) {
       $arguments[] = $container->get('cache.memory');
     }
+    // @phpstan-ignore argument.missing (Drupal 11.5 added the memory cache, which $arguments has when it exists.)
     return new UpdateRegistry(...$arguments, updateType: self::DEPLOY);
   }
 

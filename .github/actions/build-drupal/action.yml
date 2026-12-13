@@ -1,0 +1,31 @@
+name: Build Drupal
+description: Builds Drupal around the checkout as ddev poser does, with the given Drupal and Drush majors.
+inputs:
+  drupal:
+    description: The Drupal major.
+    required: true
+  drush:
+    description: The Drush major.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Build Drupal
+      shell: bash
+      env:
+        COMPOSER: composer.contrib.json
+        DRUPAL_CORE: ^${{ inputs.drupal }}
+        DRUSH_VERSION: ${{ inputs.drush }}
+        IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
+        _WEB_ROOT: web
+      run: |
+        curl -fsSL -o "$RUNNER_TEMP/expand_composer_json.php" https://git.drupalcode.org/project/gitlab_templates/-/raw/293f46e0989560d34acbef1ef0ffab02a6c950b8/scripts/expand_composer_json.php # 1.17.7
+        php "$RUNNER_TEMP/expand_composer_json.php" drush_helper
+        # Drupal 12 moved the Search module from core to the drupal/search project.
+        if [ "${DRUPAL_CORE#^}" -ge 12 ]; then
+          composer require --no-update --dev drupal/search
+        fi
+        composer update --no-interaction --no-progress --with "drush/drush:^$DRUSH_VERSION"
+        # Kernel tests find the test modules in tests/modules and tests/themes here.
+        mkdir -p web/modules/custom/drush_helper
+        ln -s "$PWD/tests" web/modules/custom/drush_helper/tests
