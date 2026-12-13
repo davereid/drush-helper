@@ -16,10 +16,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Deletes modules' schema versions, for Drupal core's dr command.
  */
-#[AsCommand(name: 'updatedb:schema-delete', description: 'Deletes a module\'s schema version, such as one left by a removed module.', aliases: ['module:schema-version:delete', 'msvd'])]
+#[AsCommand(
+  name: 'updatedb:schema-delete',
+  description: 'Deletes a module\'s schema version, such as one left by a removed module.',
+  aliases: [
+    'module:schema-version:delete',
+    'msvd',
+  ],
+)]
 final class SchemaDeleteCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build SchemaVersions only when the command runs.
    */
@@ -43,7 +52,7 @@ final class SchemaDeleteCommand extends Command {
     $io = new SymfonyStyle($input, $output);
     $schema = SchemaVersions::create($this->container);
     $modules = $schema->getModulesToDelete($io, $input->isInteractive(), $input->getArgument('module'));
-    $list = implode(', ', $modules);
+    $list = $schema->describe(...$modules);
     if (!$io->confirm(sprintf('Delete the schema versions of %s?', $list))) {
       return self::FAILURE;
     }

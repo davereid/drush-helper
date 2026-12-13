@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Update\UpdateHookRegistry;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -21,13 +22,14 @@ final class SchemaVersions {
   public function __construct(
     private readonly UpdateHookRegistry $registry,
     private readonly ModuleHandlerInterface $moduleHandler,
+    private readonly LoggerChannelInterface $logger,
   ) {}
 
   /**
    * Creates the helper from the container.
    */
   public static function create(ContainerInterface $container): self {
-    return new self($container->get('update.update_hook_registry'), $container->get('module_handler'));
+    return new self($container->get('update.update_hook_registry'), $container->get('module_handler'), $container->get('logger.factory')->get('helper'));
   }
 
   /**
@@ -70,7 +72,7 @@ final class SchemaVersions {
   }
 
   /**
-   * Gets the module named, or asks for one to list, with all of them as the default.
+   * Gets the module named, or asks for one to list, defaulting to all.
    *
    * @return string|null
    *   The module, or NULL for all of them.
@@ -99,6 +101,13 @@ final class SchemaVersions {
   /**
    * Gets the module named, or asks for an installed one.
    *
+   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
+   *   The command's input and output.
+   * @param bool $interactive
+   *   Whether the command can ask.
+   * @param string|null $module
+   *   The module given, if any.
+   *
    * @throws \InvalidArgumentException
    *   If no module is named and the command can't ask, or the one named
    *   isn't installed.
@@ -119,6 +128,12 @@ final class SchemaVersions {
   /**
    * Gets the version given, or asks for one, as a schema version to set.
    *
+   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
+   *   The command's input and output.
+   * @param bool $interactive
+   *   Whether the command can ask.
+   * @param string $module
+   *   The module.
    * @param string|null $version
    *   A version, such as 9001, or "current-1" or "current+1".
    *
@@ -162,7 +177,13 @@ final class SchemaVersions {
    * Sets a module's schema version.
    */
   public function set(string $module, int $version): void {
+    $old = $this->registry->getInstalledVersion($module);
     $this->registry->setInstalledVersion($module, $version);
+    $this->logger->notice('Set the schema version of @module from @old to @new.', [
+      '@module' => $module,
+      '@old' => $old,
+      '@new' => $version,
+    ]);
   }
 
   /**
@@ -205,18 +226,36 @@ final class SchemaVersions {
    */
   public function delete(string ...$modules): void {
     foreach ($modules as $module) {
+      $old = $this->registry->getInstalledVersion($module);
       $this->registry->deleteInstalledVersion($module);
+      $this->logger->notice('Deleted the schema version of @module, which was @old.', [
+        '@module' => $module,
+        '@old' => $old,
+      ]);
     }
+  }
+
+  /**
+   * Lists modules with their schema versions, such as "gone (9001)".
+   */
+  public function describe(string ...$modules): string {
+    return implode(', ', array_map(fn (string $module): string => sprintf('%s (%d)', $module, $this->registry->getInstalledVersion($module)), $modules));
   }
 
   /**
    * Asks for one of a list of values, with autocomplete.
    *
+   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
+   *   The command's input and output.
+   * @param string $label
+   *   The question.
    * @param string[] $values
    *   The values to choose from.
+   * @param string|null $default
+   *   The default value, if any.
    */
   private static function ask(SymfonyStyle $io, string $label, array $values, ?string $default = NULL): string {
-    // Drush 13 and 14 prompt with Laravel Prompts, whose suggest() autocompletes.
+    // Drush 13 and 14 prompt with Laravel Prompts: suggest() autocompletes.
     if (method_exists($io, 'suggest')) {
       return $io->suggest($label, $values, default: (string) $default, required: TRUE, validate: fn (string $value): ?string => in_array($value, $values, TRUE) ? NULL : sprintf('%s is not one of the choices.', $value));
     }

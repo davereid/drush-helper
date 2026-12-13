@@ -16,10 +16,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Prints a module's schema version, for Drupal core's dr command.
  */
-#[AsCommand(name: 'updatedb:schema-get', description: 'Prints a module\'s schema version.', aliases: ['module:schema-version:get', 'msvg'])]
+#[AsCommand(
+  name: 'updatedb:schema-get',
+  description: 'Prints a module\'s schema version.',
+  aliases: [
+    'module:schema-version:get',
+    'msvg',
+  ],
+)]
 final class SchemaGetCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build SchemaVersions only when the command runs.
    */

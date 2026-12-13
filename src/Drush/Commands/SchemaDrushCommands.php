@@ -19,12 +19,25 @@ use Drush\Exceptions\UserAbortException;
 class SchemaDrushCommands extends DrushCommands {
 
   /**
-   * Lists modules' schema versions, newest and last removed updates, and the schema versions of removed modules.
+   * Lists schema versions, with newest and last removed updates.
+   *
+   * Includes the schema versions left by removed modules.
+   *
+   * @param string|null $module
+   *   One module, or NULL to ask.
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'updatedb:schema-list')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
   #[CLI\Argument(name: 'module', description: 'One module. Asks, with all of them as the default, when not given.')]
-  #[CLI\FieldLabels(labels: ['module' => 'Module', 'schema' => 'Schema', 'latest' => 'Latest', 'last_removed' => 'Last removed', 'status' => 'Status'])]
+  #[CLI\FieldLabels(labels: [
+    'module' => 'Module',
+    'schema' => 'Schema',
+    'latest' => 'Latest',
+    'last_removed' => 'Last removed',
+    'status' => 'Status',
+  ])]
   #[CLI\FilterDefaultField(field: 'status')]
   #[CLI\Usage(name: 'drush updatedb:schema-list --no-interaction --filter=status=removed', description: 'Lists the schema versions left by removed modules.')]
   public function list(?string $module = NULL, array $options = ['format' => 'table']): RowsOfFields {
@@ -85,7 +98,7 @@ class SchemaDrushCommands extends DrushCommands {
   public function delete(?string $module = NULL): void {
     $schema = $this->schema();
     $modules = $schema->getModulesToDelete($this->io(), $this->input()->isInteractive(), $module);
-    $list = implode(', ', $modules);
+    $list = $schema->describe(...$modules);
     if (!$this->io()->confirm(sprintf('Delete the schema versions of %s?', $list))) {
       throw new UserAbortException();
     }

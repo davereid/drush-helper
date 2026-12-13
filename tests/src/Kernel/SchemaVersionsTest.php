@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 /**
  * Tests the schema version commands for core's dr, and SchemaVersions.
@@ -37,6 +38,11 @@ final class SchemaVersionsTest extends KernelTestBase {
   protected static $modules = ['system'];
 
   /**
+   * The logger collecting the logged messages.
+   */
+  private BufferingLogger $logger;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -45,6 +51,18 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->container->get('module_installer')->install(['drush_helper_hooks']);
     // A schema version left by a module removed without uninstalling it.
     $this->registry()->setInstalledVersion('gone', 9001);
+    // After the install, which rebuilds the container.
+    $this->logger = new BufferingLogger();
+    $this->container->get('logger.factory')->addLogger($this->logger);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    // BufferingLogger fails the test if messages are left unread.
+    $this->logger->cleanLogs();
+    parent::tearDown();
   }
 
   /**
@@ -90,8 +108,10 @@ final class SchemaVersionsTest extends KernelTestBase {
    * Tests setting a version given as a number or relative to the current one.
    */
   public function testSet(): void {
-    $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => 'current-1']);
+    $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => 'current-1'], ['yes']);
+    $this->assertStringContainsString('Set drush_helper_hooks from schema version 8003 to 8002?', $tester->getDisplay());
     $this->assertSame(8002, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+    $this->assertSame(['Set the schema version of drush_helper_hooks from 8003 to 8002.'], $this->getLogs());
     $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => 'current+1']);
     $this->assertSame(8003, $this->registry()->getInstalledVersion('drush_helper_hooks'));
 
@@ -123,6 +143,7 @@ final class SchemaVersionsTest extends KernelTestBase {
     // The choices: hook_update_last_removed(), then the updates below 8003.
     $this->assertMatchesRegularExpression('/\[8001\] 8001\s+\[8002\] 8002\s+>/', $tester->getDisplay());
     $this->assertSame(8003, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+    $this->assertSame([], $this->getLogs());
 
     $this->runCommand(SchemaSetCommand::class, [], ['drush_helper_hooks', '8002', 'yes']);
     $this->assertSame(8002, $this->registry()->getInstalledVersion('drush_helper_hooks'));
@@ -132,8 +153,10 @@ final class SchemaVersionsTest extends KernelTestBase {
    * Tests deleting by name, including an installed module's, with a warning.
    */
   public function testDelete(): void {
-    $this->runCommand(SchemaDeleteCommand::class, ['module' => 'gone']);
+    $tester = $this->runCommand(SchemaDeleteCommand::class, ['module' => 'gone'], ['yes']);
+    $this->assertStringContainsString('Delete the schema versions of gone (9001)?', $tester->getDisplay());
     $this->assertArrayNotHasKey('gone', $this->registry()->getAllInstalledVersions());
+    $this->assertSame(['Deleted the schema version of gone, which was 9001.'], $this->getLogs());
 
     $tester = $this->runCommand(SchemaDeleteCommand::class, ['module' => 'drush_helper_hooks'], ['no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
@@ -163,6 +186,17 @@ final class SchemaVersionsTest extends KernelTestBase {
   }
 
   /**
+   * Gets the messages logged in the helper channel, and clears the logs.
+   *
+   * @return string[]
+   *   The messages, with their placeholders replaced.
+   */
+  private function getLogs(): array {
+    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'helper');
+    return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_map('strval', array_filter($log[2], fn ($value, $key) => is_string($key) && str_starts_with($key, '@'), ARRAY_FILTER_USE_BOTH))), $logs));
+  }
+
+  /**
    * Gets core's update hook registry.
    */
   private function registry(): object {
@@ -172,7 +206,7 @@ final class SchemaVersionsTest extends KernelTestBase {
   /**
    * Runs a command, interactively when there are answers to give.
    *
-   * @param class-string<\Symfony\Component\Console\Command\Command> $class
+   * @param class-string<\DaveReid\DrushHelper\Command\SchemaListCommand|\DaveReid\DrushHelper\Command\SchemaGetCommand|\DaveReid\DrushHelper\Command\SchemaSetCommand|\DaveReid\DrushHelper\Command\SchemaDeleteCommand> $class
    *   The command class.
    * @param array<string, mixed> $input
    *   The arguments.

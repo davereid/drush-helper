@@ -20,6 +20,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class SchemaListCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build SchemaVersions only when the command runs.
    */

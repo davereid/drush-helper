@@ -16,10 +16,19 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Sets a module's schema version, for Drupal core's dr command.
  */
-#[AsCommand(name: 'updatedb:schema-set', description: 'Sets a module\'s schema version, so updatedb runs the updates after it.', aliases: ['module:schema-version:set', 'msvs'])]
+#[AsCommand(
+  name: 'updatedb:schema-set',
+  description: 'Sets a module\'s schema version, so updatedb runs the updates after it.',
+  aliases: [
+    'module:schema-version:set',
+    'msvs',
+  ],
+)]
 final class SchemaSetCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build SchemaVersions only when the command runs.
    */
