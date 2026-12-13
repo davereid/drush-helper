@@ -69,10 +69,9 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->assertMatchesRegularExpression('/drush_helper_hooks +8002 +8003 +8001 +pending/', $output);
     $this->assertMatchesRegularExpression('/gone +9001 +removed/', $output);
 
-    // Asked, "all" is the default, and a module lists only that module.
-    $this->assertStringContainsString('gone', $this->runCommand(SchemaListCommand::class, [], [''])->getDisplay());
+    // A module lists only that module.
     $this->registry()->setInstalledVersion('drush_helper_hooks', 8003);
-    $output = $this->runCommand(SchemaListCommand::class, [], ['drush_helper_hooks'])->getDisplay();
+    $output = $this->runCommand(SchemaListCommand::class, ['module' => 'drush_helper_hooks'])->getDisplay();
     $this->assertMatchesRegularExpression('/drush_helper_hooks +8003 +8003 +8001 +current/', $output);
     $this->assertStringNotContainsString('gone', $output);
 

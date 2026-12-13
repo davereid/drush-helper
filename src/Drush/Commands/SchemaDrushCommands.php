@@ -30,7 +30,7 @@ class SchemaDrushCommands extends DrushCommands {
    */
   #[CLI\Command(name: 'updatedb:schema-list')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
-  #[CLI\Argument(name: 'module', description: 'One module. Asks, with all of them as the default, when not given.')]
+  #[CLI\Argument(name: 'module', description: 'One module. Lists all of them when not given.')]
   #[CLI\FieldLabels(labels: [
     'module' => 'Module',
     'schema' => 'Schema',
@@ -39,10 +39,9 @@ class SchemaDrushCommands extends DrushCommands {
     'status' => 'Status',
   ])]
   #[CLI\FilterDefaultField(field: 'status')]
-  #[CLI\Usage(name: 'drush updatedb:schema-list --no-interaction --filter=status=removed', description: 'Lists the schema versions left by removed modules.')]
+  #[CLI\Usage(name: 'drush updatedb:schema-list --filter=status=removed', description: 'Lists the schema versions left by removed modules.')]
   public function list(?string $module = NULL, array $options = ['format' => 'table']): RowsOfFields {
-    $schema = $this->schema();
-    return new RowsOfFields($schema->getList($schema->chooseModuleToList($this->io(), $this->input()->isInteractive(), $module)));
+    return new RowsOfFields($this->schema()->getList($module));
   }
 
   /**

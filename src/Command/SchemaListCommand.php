@@ -35,7 +35,7 @@ final class SchemaListCommand extends Command {
    * {@inheritdoc}
    */
   protected function configure(): void {
-    $this->addArgument('module', InputArgument::OPTIONAL, 'One module. Asks, with all of them as the default, when not given.');
+    $this->addArgument('module', InputArgument::OPTIONAL, 'One module. Lists all of them when not given.');
   }
 
   /**
@@ -44,7 +44,7 @@ final class SchemaListCommand extends Command {
   protected function execute(InputInterface $input, OutputInterface $output): int {
     $io = new SymfonyStyle($input, $output);
     $schema = SchemaVersions::create($this->container);
-    $rows = $schema->getList($schema->chooseModuleToList($io, $input->isInteractive(), $input->getArgument('module')));
+    $rows = $schema->getList($input->getArgument('module'));
     $io->table(['Module', 'Schema', 'Latest', 'Last removed', 'Status'], array_map('array_values', $rows));
     return self::SUCCESS;
   }

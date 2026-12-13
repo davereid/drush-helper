@@ -72,22 +72,6 @@ final class SchemaVersions {
   }
 
   /**
-   * Gets the module named, or asks for one to list, defaulting to all.
-   *
-   * @return string|null
-   *   The module, or NULL for all of them.
-   */
-  public function chooseModuleToList(SymfonyStyle $io, bool $interactive, ?string $module): ?string {
-    if ($module !== NULL || !$interactive) {
-      return $module;
-    }
-    $modules = array_keys($this->registry->getAllInstalledVersions());
-    sort($modules);
-    $module = self::ask($io, 'Module, or "all"', ['all', ...$modules], 'all');
-    return $module === 'all' ? NULL : $module;
-  }
-
-  /**
    * Gets an installed module's schema version.
    *
    * @throws \InvalidArgumentException
