@@ -21,7 +21,7 @@ concurrency:
 jobs:
   functional:
     # Job names are the ci ruleset's required checks: update it when they change.
-    name: Drupal ${{ matrix.drupal }}, Drush ${{ matrix.drush }}, PHP ${{ matrix.php }}
+    name: Functional, Drupal ${{ matrix.drupal }}, Drush ${{ matrix.drush }}, PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
     permissions:
       contents: read # Check out the repository.
