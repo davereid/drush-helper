@@ -1,0 +1,27 @@
+<?php
+
+/**
+ * @file
+ * Update hooks for the schema version commands' tests.
+ */
+
+declare(strict_types=1);
+
+/**
+ * Implements hook_update_last_removed().
+ */
+function drush_helper_hooks_update_last_removed(): int {
+  return 8001;
+}
+
+/**
+ * Does nothing.
+ */
+function drush_helper_hooks_update_8002(): void {
+}
+
+/**
+ * Does nothing.
+ */
+function drush_helper_hooks_update_8003(): void {
+}

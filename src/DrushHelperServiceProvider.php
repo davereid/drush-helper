@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use DaveReid\DrushHelper\Command\DrupalInstalledCommand;
+use DaveReid\DrushHelper\Command\SchemaDeleteCommand;
+use DaveReid\DrushHelper\Command\SchemaGetCommand;
+use DaveReid\DrushHelper\Command\SchemaListCommand;
+use DaveReid\DrushHelper\Command\SchemaSetCommand;
 use DaveReid\DrushHelper\Command\SearchIndexCommand;
 use DaveReid\DrushHelper\Command\SearchResetCommand;
 use DaveReid\DrushHelper\Command\SearchStatusCommand;
@@ -47,7 +51,16 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
         ->addTag('console.command');
     }
 
-    foreach ([SearchStatusCommand::class, SearchIndexCommand::class, SearchResetCommand::class] as $class) {
+    $classes = [
+      SchemaListCommand::class,
+      SchemaGetCommand::class,
+      SchemaSetCommand::class,
+      SchemaDeleteCommand::class,
+      SearchStatusCommand::class,
+      SearchIndexCommand::class,
+      SearchResetCommand::class,
+    ];
+    foreach ($classes as $class) {
       $container->register($class, $class)
         ->setArguments([new Reference('service_container')])
         ->setPublic(TRUE)
