@@ -56,7 +56,8 @@ final class Sessions {
    * On Drupal 11.4 and later, this deletes each user's sessions through core's
    * session repository, so sites that store sessions elsewhere are covered if
    * they replace it. Before 11.4, or with $table, it deletes every row of the
-   * sessions table in one query.
+   * sessions table in one query. If logging out each user fails, such as during
+   * a deploy before updatedb has run, it logs a warning and empties the table.
    *
    * @param bool $table
    *   TRUE to delete every row of the sessions table in one query, even when
@@ -69,12 +70,32 @@ final class Sessions {
    */
   public function logoutAll(bool $table = FALSE, ?StyleInterface $io = NULL): string {
     if ($table || !$this->repository) {
-      // Core's session handler creates the table when it first saves a session.
-      $count = $this->database->schema()->tableExists('sessions') ? (int) $this->database->delete('sessions')->execute() : 0;
-      $this->logger->notice('Logged out all users: deleted @count sessions.', ['@count' => $count]);
-      return sprintf('deleted %d sessions', $count);
+      return $this->deleteTable();
     }
+    try {
+      return $this->logoutEach($this->repository, $io);
+    }
+    catch (\Exception $e) {
+      $io?->progressFinish();
+      $this->logger->warning('Could not log out each user, so emptied the sessions table instead: @message', ['@message' => $e->getMessage()]);
+      return $this->deleteTable();
+    }
+  }
 
+  /**
+   * Deletes every row of the sessions table, and logs a notice.
+   */
+  private function deleteTable(): string {
+    // Core's session handler creates the table when it first saves a session.
+    $count = $this->database->schema()->tableExists('sessions') ? (int) $this->database->delete('sessions')->execute() : 0;
+    $this->logger->notice('Logged out all users: deleted @count sessions.', ['@count' => $count]);
+    return sprintf('deleted %d sessions', $count);
+  }
+
+  /**
+   * Logs out each user through the session repository, and logs a notice.
+   */
+  private function logoutEach(UserSessionRepositoryInterface $repository, ?StyleInterface $io): string {
     $storage = $this->entityTypeManager->getStorage('user');
     $query = fn () => $storage->getQuery()->accessCheck(FALSE);
     $io?->progressStart((int) $query()->count()->execute());
@@ -84,7 +105,7 @@ final class Sessions {
     do {
       $uids = $query()->condition('uid', $last, '>')->sort('uid')->range(0, self::CHUNK_SIZE)->execute();
       foreach ($uids as $uid) {
-        $this->repository->deleteAll((int) $uid);
+        $repository->deleteAll((int) $uid);
         $last = (int) $uid;
       }
       $count += count($uids);

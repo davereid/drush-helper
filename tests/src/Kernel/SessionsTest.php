@@ -109,6 +109,26 @@ final class SessionsTest extends KernelTestBase {
     $this->assertSame('logged out 2 accounts', $sessions->logoutAll());
     $this->assertSame([0, 5], $repository->uids);
     $this->assertSame(['Logged out all users: logged out 2 accounts.'], $this->getLogs());
+
+    // When logging out each user fails, it empties the sessions table instead.
+    $failing = new class() implements UserSessionRepositoryInterface {
+
+      /**
+       * {@inheritdoc}
+       */
+      public function deleteAll(int $uid): void {
+        throw new \RuntimeException('Pending entity updates.');
+      }
+
+    };
+    $this->createSessions();
+    $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $failing);
+    $this->assertSame('deleted 2 sessions', $sessions->logoutAll());
+    $this->assertSame(0, $this->countSessions());
+    $this->assertSame([
+      'Could not log out each user, so emptied the sessions table instead: Pending entity updates.',
+      'Logged out all users: deleted 2 sessions.',
+    ], $this->getLogs());
   }
 
   /**
