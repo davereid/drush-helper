@@ -29,7 +29,8 @@ class DrupalDrushCommands extends DrushCommands {
           return 0;
         }
       }
-    } catch (\Exception) {
+    }
+    catch (\Exception) {
       // Do nothing.
     }
     return 1;

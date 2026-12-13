@@ -1,0 +1,20 @@
+parameters:
+  level: 6
+  paths:
+    - src
+    - tests
+  fileExtensions:
+    - php
+    - module
+    - install
+    - theme
+  ignoreErrors:
+    # The Drush command classes are thin wrappers that pass Drupal's container
+    # to the shared classes, which the dr commands also use.
+    -
+      identifier: globalDrupalDependencyInjection.useDependencyInjection
+      path: src/Drush/Commands/*
+    # Drupal's standard leaves hook implementations' types to the hook's docs.
+    -
+      identifier: missingType.iterableValue
+      path: tests/modules/*

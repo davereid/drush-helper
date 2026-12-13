@@ -35,7 +35,11 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
     $commands = [
       'updatedb:post-update-list' => [UpdateHookListCommand::class, UpdateHooks::POST_UPDATE, []],
       // The aliases are Helper's name for it.
-      'updatedb:post-update-reset' => [UpdateHookResetCommand::class, UpdateHooks::POST_UPDATE, ['module:post-update:reset', 'mpur']],
+      'updatedb:post-update-reset' => [
+        UpdateHookResetCommand::class,
+        UpdateHooks::POST_UPDATE,
+        ['module:post-update:reset', 'mpur'],
+      ],
       'deploy:hook-list' => [UpdateHookListCommand::class, UpdateHooks::DEPLOY, []],
       'deploy:hook-reset' => [UpdateHookResetCommand::class, UpdateHooks::DEPLOY, []],
     ];

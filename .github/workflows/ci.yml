@@ -120,6 +120,13 @@ jobs:
           ln -s "$PWD/tests" web/modules/custom/drush_helper/tests
       # An absolute path, since PHPUnit 9 (Drupal 10) runs each test in a child process.
       - run: vendor/bin/phpunit --bootstrap "$PWD/web/core/tests/bootstrap.php" tests/src
+      # Once, on the versions DDEV uses by default: some code only runs with some Drush majors.
+      - name: Check Drupal coding standards
+        if: ${{ !cancelled() && matrix.drupal == 11 }}
+        run: vendor/bin/phpcs
+      - name: Run PHPStan
+        if: ${{ !cancelled() && matrix.drupal == 11 }}
+        run: vendor/bin/phpstan analyse --no-progress
 
   lint-actions:
     name: Lint actions

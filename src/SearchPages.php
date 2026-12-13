@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper;
 
-use Drupal\Core\Entity\EntityStorageInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\search\Plugin\SearchIndexingInterface;
 use Drupal\search\SearchPageInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -20,7 +20,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class SearchPages {
 
   public function __construct(
-    private readonly EntityStorageInterface $storage,
+    private readonly EntityTypeManagerInterface $entityTypeManager,
   ) {}
 
   /**
@@ -32,7 +32,7 @@ final class SearchPages {
     if (!$container->get('module_handler')->moduleExists('search')) {
       throw new \RuntimeException('The Search module is not enabled.');
     }
-    return new self($container->get('entity_type.manager')->getStorage('search_page'));
+    return new self($container->get('entity_type.manager'));
   }
 
   /**
@@ -48,8 +48,14 @@ final class SearchPages {
    *   When the page doesn't exist, is disabled or isn't indexable.
    */
   public function getPages(?string $pageId = NULL): array {
-    $pages = $pageId === NULL ? $this->storage->loadByProperties(['status' => TRUE]) : array_filter([$pageId => $this->storage->load($pageId)]);
-    $pages = array_filter($pages, static fn (SearchPageInterface $page): bool => $page->status() && $page->isIndexable());
+    $storage = $this->entityTypeManager->getStorage('search_page');
+    $loaded = $pageId === NULL ? $storage->loadByProperties(['status' => TRUE]) : [$pageId => $storage->load($pageId)];
+    $pages = [];
+    foreach ($loaded as $id => $page) {
+      if ($page instanceof SearchPageInterface && $page->status() && $page->isIndexable()) {
+        $pages[$id] = $page;
+      }
+    }
     if ($pageId !== NULL && !$pages) {
       throw new \RuntimeException(sprintf('%s is not an enabled, indexable search page.', $pageId));
     }
@@ -136,6 +142,12 @@ final class SearchPages {
    * Each call to the plugin's updateIndex() indexes up to search.settings'
    * index.cron_limit items, so the limit is rounded up to whole batches.
    *
+   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
+   *   Shows the progress bar.
+   * @param string $id
+   *   The search page ID.
+   * @param \Drupal\search\SearchPageInterface $page
+   *   The search page.
    * @param int $limit
    *   Index at least this many items, or 0 for all of them.
    *

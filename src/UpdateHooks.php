@@ -29,6 +29,8 @@ final class UpdateHooks {
   public const DEPLOY = 'deploy';
 
   /**
+   * Constructs the helper.
+   *
    * @param \Drupal\Core\Update\UpdateRegistry $registry
    *   The registry of the hooks in the code.
    * @param \Drupal\Core\KeyValueStore\KeyValueStoreInterface $keyValue
@@ -65,6 +67,7 @@ final class UpdateHooks {
   private static function createDeployRegistry(ContainerInterface $container): UpdateRegistry {
     // Drush 12 and 13 build it for their own deploy:hook command, which also
     // covers Drupal 10's older constructors.
+    // @phpstan-ignore function.alreadyNarrowedType (Drush 14 and 15 don't have it.)
     if (method_exists(DeployHookCommands::class, 'getRegistry')) {
       return DeployHookCommands::getRegistry();
     }

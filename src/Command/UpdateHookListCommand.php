@@ -20,6 +20,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class UpdateHookListCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param string $name
    *   The command name.
    * @param string $type
