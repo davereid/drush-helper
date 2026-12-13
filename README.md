@@ -95,7 +95,7 @@ ddev exec vendor/bin/dr search:status
 
 `ddev test-site [drupal major] [drush major]` (defaults: 11 and 13) installs those versions and a new Standard site, then enables the test fixtures: a module and a theme with post-update and deploy hooks, and five nodes on two search pages to index. For example, `ddev test-site 12 14` builds Drupal 12 with Drush 14. Drupal 12 needs PHP 8.5: add `php_version: "8.5"` to `.ddev/config.local.yaml` and run `ddev restart` first.
 
-`ddev phpunit tests/src` runs the Kernel tests, which cover the shared code and the `dr` commands, including their prompts.
+`ddev phpunit tests/src` runs the Kernel tests, which cover the shared code and the `dr` commands, including their prompts. `ddev exec vendor/bin/phpcs` checks Drupal's coding standards, and `ddev exec vendor/bin/phpstan analyse` runs PHPStan.
 
 `tests/functional.sh` installs the package into a new Drupal project with SQLite, then runs each group of commands' checks in `tests/checks`. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions, and `CHECKS` runs only the groups it names:
 

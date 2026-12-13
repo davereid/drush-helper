@@ -4,5 +4,5 @@ description: 'Adds content to index and two node search pages, for tests/checks/
 package: Testing
 core_version_requirement: ^10 || ^11 || ^12
 dependencies:
-  - node
-  - search
+  - drupal:node
+  - drupal:search

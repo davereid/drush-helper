@@ -21,6 +21,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class SearchResetCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build SearchPages only when the command runs.
    */

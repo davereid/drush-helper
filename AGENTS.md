@@ -6,6 +6,7 @@ Helpful Drush commands, installed with Composer as a `drupal-drush` package. It 
 
 - Command classes go in `src/Drush/Commands/` (namespace `DaveReid\DrushHelper\Drush\Commands`), and their names must end in `DrushCommands`. Drush 12 doesn't discover other names, even though Drush 13 does.
 - Support every Drush major in `composer.json`'s `drush/drush` constraint, and test each one in CI.
+- Follow Drupal's coding standards (`Drupal` and `DrupalPractice`, in `phpcs.xml.dist`) and PHPStan level 6 (`phpstan.neon.dist`). Check with `ddev exec vendor/bin/phpcs` and `ddev exec vendor/bin/phpstan analyse`. The `Lint code` jobs run both, plus `composer validate --strict`, on the oldest and newest Drupal and PHP. Code that only runs with some Drush or Drupal majors may need an inline `@phpstan-ignore` with the reason.
 
 ## Tests
 

@@ -20,6 +20,9 @@ class UpdateHookDrushCommands extends DrushCommands {
 
   /**
    * Lists post-update hooks: the ones that have run, then pending ones.
+   *
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'updatedb:post-update-list')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
@@ -44,6 +47,9 @@ class UpdateHookDrushCommands extends DrushCommands {
 
   /**
    * Lists deploy hooks: the ones that have run, then pending ones.
+   *
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'deploy:hook-list')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]

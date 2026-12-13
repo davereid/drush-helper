@@ -11,7 +11,7 @@
     {
       "customType": "regex",
       "description": "drupal.org's expand_composer_json.php in ci.yml, pinned to a gitlab_templates release's commit.",
-      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "managerFilePatterns": ["/^\\.github/actions/build-drupal/action\\.yml$/"],
       "matchStrings": ["gitlab_templates/-/raw/(?<currentDigest>[0-9a-f]{40})/scripts/expand_composer_json\\.php # (?<currentValue>\\S+)"],
       "depNameTemplate": "project/gitlab_templates",
       "datasourceTemplate": "gitlab-tags",

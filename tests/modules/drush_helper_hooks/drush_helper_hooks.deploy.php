@@ -10,11 +10,11 @@ declare(strict_types=1);
 /**
  * Does nothing.
  */
-function drush_helper_hooks_deploy_first(array &$sandbox): void {
+function drush_helper_hooks_deploy_first(): void {
 }
 
 /**
  * Does nothing.
  */
-function drush_helper_hooks_deploy_second(array &$sandbox): void {
+function drush_helper_hooks_deploy_second(): void {
 }
