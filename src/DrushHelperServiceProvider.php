@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use DaveReid\DrushHelper\Command\DrupalInstalledCommand;
+use DaveReid\DrushHelper\Command\SearchIndexCommand;
+use DaveReid\DrushHelper\Command\SearchResetCommand;
+use DaveReid\DrushHelper\Command\SearchStatusCommand;
 use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
@@ -40,6 +43,13 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
       $container->register('drush_helper.command.' . $name, $class)
         ->setArguments([$name, $type, new Reference('service_container')])
         ->addMethodCall('setAliases', [$aliases])
+        ->setPublic(TRUE)
+        ->addTag('console.command');
+    }
+
+    foreach ([SearchStatusCommand::class, SearchIndexCommand::class, SearchResetCommand::class] as $class) {
+      $container->register($class, $class)
+        ->setArguments([new Reference('service_container')])
         ->setPublic(TRUE)
         ->addTag('console.command');
     }
