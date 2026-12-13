@@ -138,7 +138,8 @@ final class SchemaVersions {
    *   A version, such as 9001, or "current-1" or "current+1".
    *
    * @throws \InvalidArgumentException
-   *   If the version isn't valid, or is lower than core allows.
+   *   If the version isn't valid, or is lower than core or the module's
+   *   hook_update_last_removed() allows.
    */
   public function chooseVersion(SymfonyStyle $io, bool $interactive, string $module, ?string $version): int {
     $current = $this->get($module);
@@ -168,7 +169,7 @@ final class SchemaVersions {
     }
     $lastRemoved = $this->getLastRemoved($module);
     if ($lastRemoved !== NULL && $result < $lastRemoved) {
-      $io->caution(sprintf('%d is lower than %s_update_last_removed(), %d, so updatedb will refuse to run %s\'s updates.', $result, $module, $lastRemoved, $module));
+      throw new \InvalidArgumentException(sprintf('%d is lower than %s_update_last_removed(), %d: updatedb would refuse to run %s\'s updates.', $result, $module, $lastRemoved, $module));
     }
     return $result;
   }

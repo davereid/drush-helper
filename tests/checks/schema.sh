@@ -32,4 +32,6 @@ for cmd in "${cmds[@]}"; do
   fi
   "$cmd" --no-interaction updatedb:schema-set drush_helper_hooks 8003
   "$cmd" help updatedb:schema-delete >/dev/null
+  # Helper's cleanup command is an alias.
+  "$cmd" help msvc >/dev/null
 done

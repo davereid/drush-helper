@@ -91,7 +91,12 @@ class SchemaDrushCommands extends DrushCommands {
    *
    * @throws \Drush\Exceptions\UserAbortException
    */
-  #[CLI\Command(name: 'updatedb:schema-delete', aliases: ['module:schema-version:delete', 'msvd'])]
+  #[CLI\Command(name: 'updatedb:schema-delete', aliases: [
+    'module:schema-version:delete',
+    'msvd',
+    'module:schema-version:cleanup',
+    'msvc',
+  ])]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
   #[CLI\Argument(name: 'module', description: 'The module. Asks which removed modules\' schema versions to delete when not given.')]
   #[CLI\Usage(name: 'drush updatedb:schema-delete', description: 'Asks which removed modules\' schema versions to delete, with "All" first.')]

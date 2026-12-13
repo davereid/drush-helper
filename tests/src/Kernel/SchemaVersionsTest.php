@@ -111,24 +111,29 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->assertSame(8003, $this->registry()->getInstalledVersion('drush_helper_hooks'));
     $this->assertSame(['Set the schema version of drush_helper_hooks from 8002 to 8003.'], $this->getLogs());
 
-    // Below hook_update_last_removed() is allowed, with a warning.
-    $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => '8000']);
-    $this->assertStringContainsString('lower than drush_helper_hooks_update_last_removed(), 8001', $tester->getDisplay());
-    $this->assertSame(8000, $this->registry()->getInstalledVersion('drush_helper_hooks'));
-    $this->assertSame(['Set the schema version of drush_helper_hooks from 8003 to 8000.'], $this->getLogs());
+    $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => '8003']);
+    $this->assertStringContainsString('already at schema version 8003', $tester->getDisplay());
 
-    $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => '8000']);
-    $this->assertStringContainsString('already at schema version 8000', $tester->getDisplay());
-
-    foreach (['8x', 'current', '7999'] as $version) {
+    // Below hook_update_last_removed() (8001) or core's minimum (8000) fails.
+    $errors = [
+      '8x' => '8x is not a schema version',
+      'current' => 'current is not a schema version',
+      '8000' => '8000 is lower than drush_helper_hooks_update_last_removed(), 8001',
+      'current-3' => '8000 is lower than drush_helper_hooks_update_last_removed(), 8001',
+      '7999' => 'can\'t be lower than 8000',
+    ];
+    foreach ($errors as $version => $error) {
       try {
-        $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => $version]);
+        // PHP turns numeric keys into integers.
+        $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => (string) $version]);
         $this->fail(sprintf('Setting the version to %s should fail.', $version));
       }
-      catch (\InvalidArgumentException) {
-        $this->assertSame(8000, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+      catch (\InvalidArgumentException $e) {
+        $this->assertStringContainsString($error, $e->getMessage());
+        $this->assertSame(8003, $this->registry()->getInstalledVersion('drush_helper_hooks'));
       }
     }
+    $this->assertSame([], $this->getLogs());
   }
 
   /**

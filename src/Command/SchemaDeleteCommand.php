@@ -22,6 +22,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
   aliases: [
     'module:schema-version:delete',
     'msvd',
+    'module:schema-version:cleanup',
+    'msvc',
   ],
 )]
 final class SchemaDeleteCommand extends Command {
