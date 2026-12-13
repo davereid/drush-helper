@@ -52,7 +52,7 @@ final class EmptyConfigImportSubscriber implements EventSubscriberInterface {
       return;
     }
     self::replaceStorageContents($this->activeStorage, $storage);
-    $this->loggerFactory->get('drush_helper')->warning('The configuration to import is empty, so the active configuration was kept. To fail on empty imports instead, set $settings[\'drush_helper_skip_empty_config_import\'] to FALSE.');
+    $this->loggerFactory->get('helper')->warning('The configuration to import is empty, so the active configuration was kept. To fail on empty imports instead, set $settings[\'drush_helper_skip_empty_config_import\'] to FALSE.');
   }
 
   /**

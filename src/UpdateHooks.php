@@ -59,7 +59,7 @@ final class UpdateHooks {
       array_keys($container->get('module_handler')->getModuleList()),
       array_keys($container->get('theme_handler')->listInfo()),
     );
-    $logger = $container->get('logger.factory')->get('drush_helper');
+    $logger = $container->get('logger.factory')->get('helper');
     if ($type === self::POST_UPDATE) {
       return new self($container->get('update.post_update_registry'), $container->get('keyvalue')->get('post_update'), $type, $extensions, $logger);
     }
