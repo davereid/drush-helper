@@ -16,6 +16,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 final class DrupalInstalledCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param array<string, mixed> $modules
    *   The container.modules parameter, keyed by module name.
    */
@@ -27,8 +29,8 @@ final class DrupalInstalledCommand extends Command {
    * {@inheritdoc}
    */
   protected function execute(InputInterface $input, OutputInterface $output): int {
-    // dr boots Drupal before an install when settings.php has a database, but
-    // with no modules enabled.
+    // Core's dr command boots Drupal before an install when settings.php has
+    // a database, but with no modules enabled.
     return isset($this->modules['system']) ? self::SUCCESS : self::FAILURE;
   }
 

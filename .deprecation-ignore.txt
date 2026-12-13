@@ -1,0 +1,2 @@
+# Drush 13's own DrushCommands, which the deploy hook tests load.
+%Method "Consolidation\\AnnotatedCommand\\State\\SavableState::currentState\(\)" might add "State" as a native return type declaration in the future\. Do the same in implementation "Drush\\Commands\\DrushCommands"%
