@@ -1,0 +1,59 @@
+################
+# DrupalCI GitLab templates: composer, phpcs, PHPStan, PHPUnit (Kernel tests),
+# CSpell and the other checks, on the current Drupal core.
+# https://git.drupalcode.org/project/gitlab_templates
+################
+include:
+  - project: $_GITLAB_TEMPLATES_REPO
+    ref: $_GITLAB_TEMPLATES_REF
+    file:
+      - '/includes/include.drupalci.main.yml'
+      - '/includes/include.drupalci.variables.yml'
+      - '/includes/include.drupalci.workflows.yml'
+
+variables:
+  # Also run the template jobs on the previous and next Drupal majors.
+  OPT_IN_TEST_PREVIOUS_MAJOR: 1
+  OPT_IN_TEST_NEXT_MAJOR: 1
+  OPT_IN_TEST_MAX_PHP: 1
+  # The GPL's sample names, and command names.
+  _CSPELL_IGNORE_PATHS: 'LICENSE'
+  _CSPELL_WORDS: 'autoloads, davereid, mpur, redispatch, updatedb'
+  # Drupal 11.5 and later only read .deprecation-ignore.txt when told to.
+  DRUPAL_DEPRECATION_FILTER_CONFIG: '{"projectIgnoreFile":"$CI_PROJECT_DIR/.deprecation-ignore.txt"}'
+
+################
+# tests/functional.sh installs the package into a new Drupal project with
+# SQLite for each Drush major, which the templates can't do. It needs SQLite
+# 3.45 or newer for Drupal 11, which the Ubuntu images have.
+################
+functional:
+  stage: test
+  needs: []
+  image: $_CONFIG_DOCKERHUB_ROOT/php-$PHP_VERSION-ubuntu-apache:production
+  # Keep Composer's downloads between runs: the jobs together make enough
+  # unauthenticated GitHub downloads to hit its rate limit.
+  variables:
+    COMPOSER_CACHE_DIR: $CI_PROJECT_DIR/.composer-cache
+  cache:
+    key: functional-$DRUPAL_VERSION-$DRUSH_VERSION
+    paths:
+      - .composer-cache
+  parallel:
+    matrix:
+      # Each Drush major on the lowest PHP it allows, with its oldest Drupal
+      # major, and on the newest PHP it passes on, with its newest Drupal major.
+      # drupal.org's image registry starts at PHP 8.3, so Drush 12's lowest PHP
+      # (8.1) can't be tested here.
+      - { DRUPAL_VERSION: '10', DRUSH_VERSION: '12', PHP_VERSION: '8.3' }
+      - { DRUPAL_VERSION: '10', DRUSH_VERSION: '12', PHP_VERSION: '8.6' }
+      - { DRUPAL_VERSION: '10', DRUSH_VERSION: '13', PHP_VERSION: '8.3' }
+      - { DRUPAL_VERSION: '11', DRUSH_VERSION: '13', PHP_VERSION: '8.6' }
+      - { DRUPAL_VERSION: '11', DRUSH_VERSION: '14', PHP_VERSION: '8.4' }
+      - { DRUPAL_VERSION: '12', DRUSH_VERSION: '14', PHP_VERSION: '8.6' }
+      - { DRUPAL_VERSION: '11', DRUSH_VERSION: '15', PHP_VERSION: '8.3' }
+      # Drush 15.0.0-rc1 can't be installed on Drupal 12: drupal-code-generator
+      # doesn't allow Symfony 8 in a release yet.
+      - { DRUPAL_VERSION: '11', DRUSH_VERSION: '15', PHP_VERSION: '8.6' }
+  script:
+    - tests/functional.sh
