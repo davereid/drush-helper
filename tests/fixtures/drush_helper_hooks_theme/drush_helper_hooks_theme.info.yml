@@ -1,0 +1,5 @@
+name: Drush Helper hooks test theme
+type: theme
+description: 'A post-update hook that tests/functional.sh lists and resets.'
+base theme: false
+core_version_requirement: ^10 || ^11 || ^12

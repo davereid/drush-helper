@@ -1,0 +1,5 @@
+name: Drush Helper hooks test
+type: module
+description: 'Post-update and deploy hooks that tests/functional.sh lists and resets.'
+package: Testing
+core_version_requirement: ^10 || ^11 || ^12

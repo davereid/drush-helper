@@ -32,6 +32,23 @@ else
 fi
 ```
 
+### Post-update and deploy hooks
+
+These work for modules and themes. Drupal records each `hook_post_update_NAME()` and `hook_deploy_NAME()` that has run, and `updatedb` and `deploy:hook` only run the others. Drush 15 sites run these commands with `dr`.
+
+- `updatedb:post-update-list` and `deploy:hook-list` list the hooks:
+  - the ones that have run, in the order they were recorded
+  - the pending ones, in the order they'll run
+  - removed post-update hooks (`hook_removed_post_updates()`)
+
+  Installing a module or theme records its post-update hooks as run without running them. With `drush`, they also take `--format` and `--filter`.
+- `updatedb:post-update-reset <extension> <name>` and `deploy:hook-reset <extension> <name>` mark a hook as not run, so the next `updatedb` or `deploy:hook` runs it again. Without a hook name, they ask which hooks to reset: given only an extension, the list starts with "All", for every hook of that extension that has run. `module:post-update:reset` and `mpur` are aliases, for the name the command had in the [Helper](https://www.drupal.org/project/helper) module.
+
+```shell
+drush updatedb:post-update-list --filter=status=pending
+drush deploy:hook-reset my_module set_front_page
+```
+
 ## Helpers for Drush commands
 
 Drush passes every option given on the command line to the subprocesses it starts, including your command's own options. When your command runs a batch, `--format=csv` makes Drush 13 and 14's `batch:process` subprocess fail with "Output is empty", and a repeated option becomes `Array` with an "Array to string conversion" warning ([drush-ops/drush#6711](https://github.com/drush-ops/drush/issues/6711)).
