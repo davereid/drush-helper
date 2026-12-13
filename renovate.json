@@ -7,11 +7,27 @@
     "helpers:pinGitHubActionDigests"
   ],
   "minimumReleaseAge": "7 days",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "drupal.org's expand_composer_json.php in ci.yml, pinned to a gitlab_templates release's commit.",
+      "managerFilePatterns": ["/^\\.github/workflows/ci\\.yml$/"],
+      "matchStrings": ["gitlab_templates/-/raw/(?<currentDigest>[0-9a-f]{40})/scripts/expand_composer_json\\.php # (?<currentValue>\\S+)"],
+      "depNameTemplate": "project/gitlab_templates",
+      "datasourceTemplate": "gitlab-tags",
+      "registryUrlTemplate": "https://git.drupalcode.org"
+    }
+  ],
   "packageRules": [
     {
       "description": "A library keeps its Composer ranges; only add new major versions.",
       "matchManagers": ["composer"],
       "rangeStrategy": "widen"
+    },
+    {
+      "description": "gitlab_templates also has moving tags, such as 1.17.x-latest.",
+      "matchDepNames": ["project/gitlab_templates"],
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+$/"
     },
     {
       "matchUpdateTypes": ["minor", "patch", "pin", "digest"],

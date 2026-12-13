@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+
+## Description: Rebuilds the site with a Drupal and a Drush major, installs Drupal, and enables the test fixtures.
+## Usage: test-site [drupal major] [drush major]
+## Example: "ddev test-site" or "ddev test-site 12 14"
+## ExecRaw: true
+
+set -euo pipefail
+
+drupal=${1:-11}
+drush=${2:-13}
+
+if [ "$drupal" -ge 12 ] && php -r 'exit(PHP_VERSION_ID < 80500 ? 0 : 1);'; then
+  echo "Drupal 12 needs PHP 8.5 or later: add 'php_version: \"8.5\"' to .ddev/config.local.yaml, then run 'ddev restart'." >&2
+  exit 1
+fi
+
+cd "$DDEV_COMPOSER_ROOT"
+
+# Like ddev poser, with the Drush major given. The generated composer.contrib.json allows dev releases, which
+# Drush 14 (no releases) and Drush 15 (release candidates so far) need.
+build() {
+  export COMPOSER=composer.contrib.json DRUPAL_CORE="^$drupal"
+  .ddev/commands/web/expand-composer-json
+  # Drupal 12 moved the Search module from core to the drupal/search project.
+  if [ "$drupal" -ge 12 ]; then
+    composer require --no-update --dev drupal/search
+  fi
+  composer update --with "drush/drush:^$1"
+  rm -f composer.contrib.json composer.contrib.lock
+  unset COMPOSER
+}
+
+# Drush 15 has no site:install, and core's dr install only makes new SQLite sites, so an earlier Drush
+# installs Drupal into DDEV's database first.
+if [ "$drush" -lt 15 ]; then
+  build "$drush"
+elif [ "$drupal" -ge 12 ]; then
+  build 14
+else
+  build 13
+fi
+touch "$DDEV_DOCROOT/core/.env"
+.ddev/commands/web/symlink-project
+
+# Drupal only looks for extensions in tests folders while testing, so link the test ones where it does.
+mkdir -p "$DDEV_DOCROOT/modules/custom" "$DDEV_DOCROOT/themes/custom"
+for module in drush_helper_hooks drush_helper_search; do
+  ln -sfn "$DDEV_COMPOSER_ROOT/tests/modules/$module" "$DDEV_DOCROOT/modules/custom/$module"
+done
+ln -sfn "$DDEV_COMPOSER_ROOT/tests/themes/drush_helper_hooks_theme" "$DDEV_DOCROOT/themes/custom/drush_helper_hooks_theme"
+
+drush --yes site:install standard
+if [ "$drush" -lt 15 ]; then
+  run=(drush --yes)
+else
+  build "$drush"
+  # Drush 15 has no drush command: its commands run on core's dr.
+  run=(vendor/bin/dr --no-interaction)
+fi
+
+# Drupal 11.4 moved node search to the search_node module.
+modules=(drush_helper_hooks drush_helper_search)
+if find "$DDEV_DOCROOT" -name search_node.info.yml | grep -q .; then
+  modules=(search_node "${modules[@]}")
+fi
+for module in "${modules[@]}"; do
+  "${run[@]}" pm:install --yes "$module"
+done
+if [ "$drush" -lt 15 ]; then
+  "${run[@]}" theme:install drush_helper_hooks_theme
+else
+  "${run[@]}" pm:install --yes drush_helper_hooks_theme
+fi
+"${run[@]}" deploy:hook
+
+echo "Drupal $drupal with Drush $drush is ready: the hook fixtures' deploy hooks have run, and the search fixture's five nodes are waiting to be indexed."
