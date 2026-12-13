@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs this package into a new Drupal project and checks drupal:installed's exit codes.
-# Usage: DRUPAL_VERSION=11 DRUSH_VERSION=13 tests/functional.sh
+# Installs this package into a new Drupal project, checks drupal:installed's exit codes, then runs tests/checks.
+# Usage: DRUPAL_VERSION=11 DRUSH_VERSION=13 [CHECKS="helpers"] tests/functional.sh
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -68,23 +68,21 @@ if [ -x "$dr" ]; then
   "$dr" drupal:installed
 fi
 
-# DrushHelper, for Drush 12 to 14 commands: Drush 15 has no Drush class or drush_backend_batch_process().
-if [ "$drush_version" -lt 15 ]; then
-  cp -R "$repo/tests/fixtures/drush_helper_test" "$dir/drush/Commands/"
-
-  # --format=csv and a repeated option make batch:process fail or warn when they reach it.
-  out=$("$drush" drush-helper-test:batch --format=csv --tag=a --tag=b 2>"$dir/stderr")
-  # Older Drush on newer PHP prints deprecation notices to stdout too, so look for the result's line.
-  if ! grep -qx "ran" <<<"$out" || grep -q "Array to string conversion" "$dir/stderr"; then
-    echo "FAIL: DrushHelper::processBatch() output: $out" >&2
-    cat "$dir/stderr" >&2
+# Each group of commands has its checks in tests/checks, which run in turn against this site.
+# CHECKS runs only the groups it names, e.g. CHECKS="helpers hooks".
+for name in ${CHECKS:-}; do
+  if [ ! -f "$repo/tests/checks/$name.sh" ]; then
+    echo "FAIL: no tests/checks/$name.sh" >&2
     exit 1
   fi
-
-  out=$("$drush" drush-helper-test:global-options --tag=a --yes | tail -n 1)
-  if [[ ",$out," != *,yes,* || ",$out," == *,tag,* ]]; then
-    echo "FAIL: DrushHelper::getGlobalOptions() returned: $out" >&2
-    exit 1
+done
+for check in "$repo"/tests/checks/*.sh; do
+  name=$(basename "$check" .sh)
+  if [ -n "${CHECKS:-}" ] && [[ " $CHECKS " != *" $name "* ]]; then
+    continue
   fi
-fi
+  echo "--- $name"
+  # shellcheck source=/dev/null
+  source "$check"
+done
 echo "PASS"
