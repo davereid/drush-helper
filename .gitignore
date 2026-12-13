@@ -1,0 +1,6 @@
+# The Drupal site that ddev-drupal-contrib's poser command builds, and the files Drupal's scaffold adds.
+/vendor/
+/web/
+/recipes/
+/.editorconfig
+/.gitattributes

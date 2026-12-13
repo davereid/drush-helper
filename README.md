@@ -84,6 +84,18 @@ Drush 15 has no `Drush` class or `drush_backend_batch_process()`, so these don't
 
 ## Development
 
+To try the commands on a local site, [DDEV](https://ddev.com) with [ddev-drupal-contrib](https://github.com/ddev/ddev-drupal-contrib) builds Drupal in `web/` around this checkout, which stays the Composer project, so changes to `src/` take effect right away:
+
+```shell
+ddev start
+ddev poser
+ddev drush site:install --yes standard
+ddev drush updatedb:post-update-list
+ddev exec vendor/bin/dr drupal:installed
+```
+
+`ddev core-version ^10` switches to another Drupal major.
+
 `tests/functional.sh` installs the package into a new Drupal project with SQLite, then runs each group of commands' checks in `tests/checks`. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions, and `CHECKS` runs only the groups it names:
 
 ```shell
