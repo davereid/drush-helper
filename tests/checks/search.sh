@@ -1,6 +1,6 @@
 # shellcheck shell=bash disable=SC2154 # Sourced by tests/functional.sh, which sets the variables.
 # Search commands, with a module that adds five nodes, two items per batch, and a second node search page.
-cp -R "$repo/tests/fixtures/drush_helper_search" "$dir/web/modules/"
+cp -R "$repo/tests/modules/drush_helper_search" "$dir/web/modules/"
 # Drupal 12 moved the Search module from core to the drupal/search project.
 if [ ! -d "$dir/web/core/modules/search" ]; then
   composer -d "$dir" require --no-interaction drupal/search

@@ -43,12 +43,12 @@ fi
 touch "$DDEV_DOCROOT/core/.env"
 .ddev/commands/web/symlink-project
 
-# Drupal never looks for extensions in folders named fixtures, so link them where it does.
+# Drupal only looks for extensions in tests folders while testing, so link the test ones where it does.
 mkdir -p "$DDEV_DOCROOT/modules/custom" "$DDEV_DOCROOT/themes/custom"
-for fixture in drush_helper_hooks drush_helper_search; do
-  ln -sfn "$DDEV_COMPOSER_ROOT/tests/fixtures/$fixture" "$DDEV_DOCROOT/modules/custom/$fixture"
+for module in drush_helper_hooks drush_helper_search; do
+  ln -sfn "$DDEV_COMPOSER_ROOT/tests/modules/$module" "$DDEV_DOCROOT/modules/custom/$module"
 done
-ln -sfn "$DDEV_COMPOSER_ROOT/tests/fixtures/drush_helper_hooks_theme" "$DDEV_DOCROOT/themes/custom/drush_helper_hooks_theme"
+ln -sfn "$DDEV_COMPOSER_ROOT/tests/themes/drush_helper_hooks_theme" "$DDEV_DOCROOT/themes/custom/drush_helper_hooks_theme"
 
 drush --yes site:install standard
 if [ "$drush" -lt 15 ]; then

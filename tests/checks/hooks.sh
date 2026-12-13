@@ -1,7 +1,7 @@
 # shellcheck shell=bash disable=SC2154 # Sourced by tests/functional.sh, which sets the variables.
 # Post-update and deploy hook commands, with a module and a theme that have hooks.
-cp -R "$repo/tests/fixtures/drush_helper_hooks" "$dir/web/modules/"
-cp -R "$repo/tests/fixtures/drush_helper_hooks_theme" "$dir/web/themes/"
+cp -R "$repo/tests/modules/drush_helper_hooks" "$dir/web/modules/"
+cp -R "$repo/tests/themes/drush_helper_hooks_theme" "$dir/web/themes/"
 # Runs Drush's own updatedb and deploy:hook.
 if [ "$drush_version" -lt 15 ]; then
   run=("$drush" --yes)
@@ -45,13 +45,6 @@ if [ "$drush_version" -lt 15 ]; then
   check_hooks "$drush" --yes
 fi
 if [ -x "$dr" ]; then
+  # tests/src/Kernel/UpdateHooksTest.php covers dr's prompts.
   check_hooks "$dr" --no-interaction
-
-  # Choosing "All" for an extension in dr's prompt, which reads answers from stdin. Drush 13
-  # and later prompt through Laravel Prompts, which needs a terminal.
-  "${run[@]}" deploy:hook
-  printf 'all\nyes\n' | SHELL_INTERACTIVE=1 "$dr" deploy:hook-reset drush_helper_hooks
-  out=$("$dr" deploy:hook-list)
-  expect_row "$out" drush_helper_hooks first pending
-  expect_row "$out" drush_helper_hooks second pending
 fi
