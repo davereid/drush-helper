@@ -46,4 +46,12 @@ if [ "$drush_version" -lt 15 ]; then
 fi
 if [ -x "$dr" ]; then
   check_hooks "$dr" --no-interaction
+
+  # Choosing "All" for an extension in dr's prompt, which reads answers from stdin. Drush 13
+  # and later prompt through Laravel Prompts, which needs a terminal.
+  "${run[@]}" deploy:hook
+  printf 'all\nyes\n' | SHELL_INTERACTIVE=1 "$dr" deploy:hook-reset drush_helper_hooks
+  out=$("$dr" deploy:hook-list)
+  expect_row "$out" drush_helper_hooks first pending
+  expect_row "$out" drush_helper_hooks second pending
 fi

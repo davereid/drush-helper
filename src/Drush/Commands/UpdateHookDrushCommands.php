@@ -4,14 +4,12 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper\Drush\Commands;
 
-use Consolidation\AnnotatedCommand\Hooks\HookManager;
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use DaveReid\DrushHelper\UpdateHooks;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
 use Drush\Commands\DrushCommands;
 use Drush\Exceptions\UserAbortException;
-use Symfony\Component\Console\Input\InputInterface;
 
 /**
  * Lists and resets post-update and deploy hooks, for Drush 12 to 14.
@@ -69,54 +67,21 @@ class UpdateHookDrushCommands extends DrushCommands {
   }
 
   /**
-   * Asks which hook to reset when no name is given.
-   */
-  #[CLI\Hook(type: HookManager::INTERACT, target: 'updatedb:post-update-reset')]
-  public function interactPostUpdate(InputInterface $input): void {
-    $this->askHook(UpdateHooks::POST_UPDATE, $input);
-  }
-
-  /**
-   * Asks which hook to reset when no name is given.
-   */
-  #[CLI\Hook(type: HookManager::INTERACT, target: 'deploy:hook-reset')]
-  public function interactDeploy(InputInterface $input): void {
-    $this->askHook(UpdateHooks::DEPLOY, $input);
-  }
-
-  /**
-   * Fills in the extension and name arguments from the user's choice.
-   */
-  protected function askHook(string $type, InputInterface $input): void {
-    if ($input->getArgument('name') !== NULL) {
-      return;
-    }
-    $hooks = $this->hooks($type);
-    $function = $hooks->askDone($this->io(), $input->getArgument('extension'));
-    foreach ($hooks->split($function) as $argument => $value) {
-      $input->setArgument($argument, $value);
-    }
-  }
-
-  /**
-   * Resets a hook after confirming.
+   * Resets the named hook, or the ones chosen, after confirming.
    *
    * @throws \Drush\Exceptions\UserAbortException
    */
   protected function resetHook(string $type, ?string $extension, ?string $name): void {
-    if ($extension === NULL || $name === NULL) {
-      throw new \InvalidArgumentException('Give the extension and the hook name.');
-    }
     $hooks = $this->hooks($type);
-    $function = $hooks->getFunctionName($extension, $name);
-    $hooks->assertDone($function);
-    if (!$this->io()->confirm(sprintf('Run %s() again?', $function))) {
+    $functions = $hooks->getFunctionsToReset($this->io(), $this->input()->isInteractive(), $extension, $name);
+    $list = implode(', ', array_map(fn (string $function): string => $function . '()', $functions));
+    if (!$this->io()->confirm(sprintf('Run %s again?', $list))) {
       throw new UserAbortException();
     }
     if (!$this->getConfig()->simulate()) {
-      $hooks->reset($function);
+      $hooks->reset(...$functions);
     }
-    $this->io()->success(sprintf('Reset %s(), so it runs again.', $function));
+    $this->io()->success(sprintf('Reset %s, so they run again.', $list));
   }
 
   /**

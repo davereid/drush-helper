@@ -42,7 +42,7 @@ These work for modules and themes. Drupal records each `hook_post_update_NAME()`
   - removed post-update hooks (`hook_removed_post_updates()`)
 
   Installing a module or theme records its post-update hooks as run without running them. With `drush`, they also take `--format` and `--filter`.
-- `updatedb:post-update-reset <extension> <name>` and `deploy:hook-reset <extension> <name>` mark a hook as not run, so the next `updatedb` or `deploy:hook` runs it again. Without arguments, they ask which hook to reset. `module:post-update:reset` and `mpur` are aliases, for the name the command had in the [Helper](https://www.drupal.org/project/helper) module.
+- `updatedb:post-update-reset <extension> <name>` and `deploy:hook-reset <extension> <name>` mark a hook as not run, so the next `updatedb` or `deploy:hook` runs it again. Without a hook name, they ask which hooks to reset: given only an extension, the list starts with "All", for every hook of that extension that has run. `module:post-update:reset` and `mpur` are aliases, for the name the command had in the [Helper](https://www.drupal.org/project/helper) module.
 
 ```shell
 drush updatedb:post-update-list --filter=status=pending

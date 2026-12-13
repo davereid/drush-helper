@@ -7,7 +7,7 @@ namespace DaveReid\DrushHelper;
 use Drupal\Core\KeyValueStore\KeyValueStoreInterface;
 use Drupal\Core\Update\UpdateRegistry;
 use Drush\Commands\core\DeployHookCommands;
-use Symfony\Component\Console\Style\StyleInterface;
+use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -133,19 +133,50 @@ final class UpdateHooks {
   }
 
   /**
-   * Asks which hook that has run to reset.
+   * Gets the hooks a reset command should reset.
    *
+   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
+   *   The command's input and output, to ask which hooks to reset.
+   * @param bool $interactive
+   *   Whether the command can ask.
+   * @param string|null $extension
+   *   The extension argument.
+   * @param string|null $name
+   *   The name argument.
+   *
+   * @return string[]
+   *   The function names: the one the arguments name, or the ones chosen.
+   *
+   * @throws \InvalidArgumentException
+   *   If the named hook hasn't run, or there's no name and no way to ask.
    * @throws \RuntimeException
    *   If no hooks have run, for the extension if one is given.
    */
-  public function askDone(StyleInterface $io, ?string $extension): string {
+  public function getFunctionsToReset(SymfonyStyle $io, bool $interactive, ?string $extension, ?string $name): array {
+    if ($extension !== NULL && $name !== NULL) {
+      $function = $this->getFunctionName($extension, $name);
+      if (!in_array($function, $this->getDone(), TRUE)) {
+        throw new \InvalidArgumentException(sprintf('%s() has not run.', $function));
+      }
+      return [$function];
+    }
+    if (!$interactive) {
+      throw new \InvalidArgumentException('Give the extension and the hook name.');
+    }
+
     $done = $this->getDone($extension);
     if (!$done) {
       throw new \RuntimeException($extension === NULL ? sprintf('No hook_%s functions have run.', $this->type) : sprintf('No %s_%s functions have run.', $extension, $this->type));
     }
-    // Keyed by value, so the answer is the function name whether choice()
-    // returns the key or the value.
-    return (string) $io->choice('Choose a hook to reset', array_combine($done, $done));
+    // Keyed by function name, since choice() returns the selected keys.
+    $choices = array_combine($done, $done);
+    // Only for one extension: resetting every post-update hook would also run
+    // every core one again, and some aren't safe to run twice.
+    if ($extension !== NULL) {
+      $choices = ['all' => 'All'] + $choices;
+    }
+    $selected = (array) $io->choice('Choose the hooks to reset', $choices, NULL, TRUE);
+    return in_array('all', $selected, TRUE) ? $done : array_values($selected);
   }
 
   /**
@@ -168,22 +199,10 @@ final class UpdateHooks {
   }
 
   /**
-   * Checks that a hook has run, before resetting it.
-   *
-   * @throws \InvalidArgumentException
-   *   If the hook hasn't run.
+   * Marks hooks as not run, so they run again.
    */
-  public function assertDone(string $function): void {
-    if (!in_array($function, $this->getDone(), TRUE)) {
-      throw new \InvalidArgumentException(sprintf('%s() has not run.', $function));
-    }
-  }
-
-  /**
-   * Marks a hook as not run, so it runs again.
-   */
-  public function reset(string $function): void {
-    $this->keyValue->set('existing_updates', array_values(array_diff($this->getDone(), [$function])));
+  public function reset(string ...$functions): void {
+    $this->keyValue->set('existing_updates', array_values(array_diff($this->getDone(), $functions)));
   }
 
   /**

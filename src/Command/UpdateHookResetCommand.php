@@ -51,36 +51,16 @@ final class UpdateHookResetCommand extends Command {
   /**
    * {@inheritdoc}
    */
-  protected function interact(InputInterface $input, OutputInterface $output): void {
-    if ($input->getArgument('name') !== NULL) {
-      return;
-    }
-    $hooks = UpdateHooks::create($this->container, $this->type);
-    $function = $hooks->askDone(new SymfonyStyle($input, $output), $input->getArgument('extension'));
-    foreach ($hooks->split($function) as $argument => $value) {
-      $input->setArgument($argument, $value);
-    }
-  }
-
-  /**
-   * {@inheritdoc}
-   */
   protected function execute(InputInterface $input, OutputInterface $output): int {
     $io = new SymfonyStyle($input, $output);
-    $extension = $input->getArgument('extension');
-    $name = $input->getArgument('name');
-    if ($extension === NULL || $name === NULL) {
-      $io->error('Give the extension and the hook name.');
-      return self::INVALID;
-    }
     $hooks = UpdateHooks::create($this->container, $this->type);
-    $function = $hooks->getFunctionName($extension, $name);
-    $hooks->assertDone($function);
-    if (!$io->confirm(sprintf('Run %s() again?', $function))) {
+    $functions = $hooks->getFunctionsToReset($io, $input->isInteractive(), $input->getArgument('extension'), $input->getArgument('name'));
+    $list = implode(', ', array_map(fn (string $function): string => $function . '()', $functions));
+    if (!$io->confirm(sprintf('Run %s again?', $list))) {
       return self::FAILURE;
     }
-    $hooks->reset($function);
-    $io->success(sprintf('Reset %s(), so it runs again.', $function));
+    $hooks->reset(...$functions);
+    $io->success(sprintf('Reset %s, so they run again.', $list));
     return self::SUCCESS;
   }
 
