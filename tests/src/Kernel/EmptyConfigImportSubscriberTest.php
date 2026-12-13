@@ -92,13 +92,13 @@ final class EmptyConfigImportSubscriberTest extends KernelTestBase {
   }
 
   /**
-   * Gets the messages logged in the drush_helper channel, and clears the logs.
+   * Gets the messages logged in the helper channel, and clears the logs.
    *
    * @return string[]
    *   The messages.
    */
   private function getLogs(): array {
-    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'drush_helper');
+    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'helper');
     return array_values(array_map(fn (array $log) => (string) $log[1], $logs));
   }
 
