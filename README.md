@@ -51,7 +51,7 @@ drush deploy:hook-reset my_module set_front_page
 
 ### Search
 
-These need the Search module: in core until Drupal 11, and the [Search](https://www.drupal.org/project/search) project for Drupal 12. They work on every enabled search page that keeps an index, such as the content search.
+These need the Search module: deprecated in Drupal 11 core and removed in Drupal 12, where the [Search](https://www.drupal.org/project/search) project replaces it (it also supports Drupal 11.5). They work on every enabled search page that keeps an index, such as the content search.
 
 - `search:status [page]` shows how many items each page has indexed and has remaining.
 - `search:index [page]` indexes one batch of each page, like a cron run. `--limit=500` indexes at least 500 items, rounded up to whole batches of the `index.cron_limit` setting, and `--limit=0` indexes everything remaining. With more than one page, Drush indexes each in its own process, while `dr` indexes them in turn.
