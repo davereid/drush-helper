@@ -25,6 +25,8 @@ final class UserLogoutAllCommand extends Command {
   public const TABLE_HELP = 'Delete every row of the sessions table in one query, instead of logging out each user through core\'s session repository. Faster, but only for sessions stored in the database.';
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to build Sessions only when the command runs.
    */

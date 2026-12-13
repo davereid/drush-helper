@@ -14,13 +14,16 @@ use Drush\Exceptions\UserAbortException;
 /**
  * Maintenance mode and logout commands, for Drush 12 to 14.
  *
- * maint:enable and maint:disable use Drush 15's names. Drush 15 runs
- * maint:enable and user:logout-all on core's dr: see src/Command.
+ * The maint:enable and maint:disable commands use Drush 15's names. Drush 15
+ * runs maint:enable and user:logout-all on core's dr: see src/Command.
  */
 class MaintDrushCommands extends DrushCommands {
 
   /**
    * Puts the site into maintenance mode, and logs every user out.
+   *
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'maint:enable')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
@@ -49,6 +52,9 @@ class MaintDrushCommands extends DrushCommands {
 
   /**
    * Logs every user out, by deleting all sessions.
+   *
+   * @param array<string, mixed> $options
+   *   The command's options.
    *
    * @throws \Drush\Exceptions\UserAbortException
    */

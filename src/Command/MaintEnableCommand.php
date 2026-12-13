@@ -23,6 +23,8 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 final class MaintEnableCommand extends Command {
 
   /**
+   * Constructs the command.
+   *
    * @param \Symfony\Component\DependencyInjection\ContainerInterface $container
    *   The container, to get services only when the command runs.
    */

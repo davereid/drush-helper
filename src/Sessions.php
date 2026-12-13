@@ -6,8 +6,8 @@ namespace DaveReid\DrushHelper;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Session\UserSessionRepositoryInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Style\StyleInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -22,11 +22,13 @@ final class Sessions {
   private const CHUNK_SIZE = 1000;
 
   /**
+   * Constructs a Sessions object.
+   *
    * @param \Drupal\Core\Database\Connection $database
    *   The database.
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager, to list user IDs.
-   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
+   * @param \Psr\Log\LoggerInterface $logger
    *   The user log channel.
    * @param \Drupal\Core\Session\UserSessionRepositoryInterface|null $repository
    *   Core's session repository, which Drupal 11.4 added. NULL before 11.4.
@@ -34,7 +36,7 @@ final class Sessions {
   public function __construct(
     private readonly Connection $database,
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly LoggerChannelInterface $logger,
+    private readonly LoggerInterface $logger,
     private readonly ?UserSessionRepositoryInterface $repository = NULL,
   ) {}
 

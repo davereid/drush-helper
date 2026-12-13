@@ -7,6 +7,7 @@ namespace DaveReid\DrushHelper\Tests\Kernel;
 use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
 use DaveReid\DrushHelper\Sessions;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Session\UserSessionRepositoryInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\User;
@@ -15,6 +16,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 /**
  * Tests logging every user out, and maint:enable, for core's dr command.
@@ -29,14 +31,22 @@ final class SessionsTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected static $modules = ['dblog', 'system', 'user'];
+  protected static $modules = ['system', 'user'];
+
+  /**
+   * {@inheritdoc}
+   */
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    // Persisted, so container rebuilds keep its messages.
+    $container->register(BufferingLogger::class)->addTag('logger')->addTag('persist');
+  }
 
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
-    $this->installSchema('dblog', ['watchdog']);
     $this->installEntitySchema('user');
     // The anonymous user, and one account: each gets a session.
     User::create(['uid' => 0, 'name' => ''])->save();
@@ -49,30 +59,26 @@ final class SessionsTest extends KernelTestBase {
   public function testLogoutAll(): void {
     // Core creates the sessions table when it first saves a session.
     $this->assertSame(Command::SUCCESS, $this->runCommand(UserLogoutAllCommand::class)->getStatusCode());
+    $this->assertCount(1, $this->getLogs());
 
     $this->createSessions();
     $tester = $this->runCommand(UserLogoutAllCommand::class, [], ['no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertSame(2, $this->countSessions());
 
-    // Drupal 11.4 and later log out each account through the session repository.
+    // Drupal 11.4 and later log out each account through the session
+    // repository.
     $tester = $this->runCommand(UserLogoutAllCommand::class);
     $expected = interface_exists(UserSessionRepositoryInterface::class) ? 'logged out 2 accounts' : 'deleted 2 sessions';
     $this->assertStringContainsString("Logged out all users: $expected.", $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
-    $log = $this->container->get('database')->select('watchdog', 'w')
-      ->fields('w', ['type', 'message', 'variables'])
-      ->condition('message', 'Logged out all users%', 'LIKE')
-      ->orderBy('wid', 'DESC')
-      ->execute()
-      ->fetchObject();
-    $this->assertSame('user', $log->type);
-    $this->assertSame(['@count' => 2], unserialize($log->variables, ['allowed_classes' => FALSE]));
+    $this->assertSame(["Logged out all users: $expected."], $this->getLogs());
 
     $this->createSessions();
     $tester = $this->runCommand(UserLogoutAllCommand::class, ['--table' => TRUE]);
     $this->assertStringContainsString('Logged out all users: deleted 2 sessions.', $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
+    $this->assertSame(['Logged out all users: deleted 2 sessions.'], $this->getLogs());
   }
 
   /**
@@ -102,6 +108,7 @@ final class SessionsTest extends KernelTestBase {
     $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $repository);
     $this->assertSame('logged out 2 accounts', $sessions->logoutAll());
     $this->assertSame([0, 5], $repository->uids);
+    $this->assertSame(['Logged out all users: logged out 2 accounts.'], $this->getLogs());
   }
 
   /**
@@ -118,6 +125,7 @@ final class SessionsTest extends KernelTestBase {
     $this->assertTrue($this->container->get('state')->get('system.maintenance_mode'));
     $this->assertStringContainsString('all users are logged out', $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
+    $this->assertCount(1, $this->getLogs());
   }
 
   /**
@@ -132,6 +140,19 @@ final class SessionsTest extends KernelTestBase {
   }
 
   /**
+   * Gets the messages logged in the user channel, and clears the logs.
+   *
+   * @return string[]
+   *   The messages, with their placeholders replaced.
+   */
+  private function getLogs(): array {
+    $logger = $this->container->get(BufferingLogger::class);
+    assert($logger instanceof BufferingLogger);
+    $logs = array_filter($logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'user');
+    return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_map('strval', array_filter($log[2], fn ($value, $key) => is_string($key) && str_starts_with($key, '@'), ARRAY_FILTER_USE_BOTH))), $logs));
+  }
+
+  /**
    * Counts the saved sessions.
    */
   private function countSessions(): int {
@@ -141,7 +162,7 @@ final class SessionsTest extends KernelTestBase {
   /**
    * Runs a command, interactively when there are answers to give.
    *
-   * @param class-string<\Symfony\Component\Console\Command\Command> $class
+   * @param class-string<\DaveReid\DrushHelper\Command\UserLogoutAllCommand|\DaveReid\DrushHelper\Command\MaintEnableCommand> $class
    *   The command class.
    * @param array<string, mixed> $input
    *   The arguments and options.
