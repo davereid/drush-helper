@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Update\UpdateHookRegistry;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Question\Question;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -22,7 +22,7 @@ final class SchemaVersions {
   public function __construct(
     private readonly UpdateHookRegistry $registry,
     private readonly ModuleHandlerInterface $moduleHandler,
-    private readonly LoggerChannelInterface $logger,
+    private readonly LoggerInterface $logger,
   ) {}
 
   /**

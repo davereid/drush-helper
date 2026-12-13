@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use Drupal\Core\KeyValueStore\KeyValueStoreInterface;
-use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Update\UpdateRegistry;
 use Drush\Commands\core\DeployHookCommands;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -40,7 +40,7 @@ final class UpdateHooks {
    *   self::POST_UPDATE or self::DEPLOY.
    * @param string[] $extensions
    *   The installed modules and themes.
-   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
+   * @param \Psr\Log\LoggerInterface $logger
    *   The logger that records each reset.
    */
   public function __construct(
@@ -48,7 +48,7 @@ final class UpdateHooks {
     private readonly KeyValueStoreInterface $keyValue,
     private readonly string $type,
     private readonly array $extensions,
-    private readonly LoggerChannelInterface $logger,
+    private readonly LoggerInterface $logger,
   ) {}
 
   /**
