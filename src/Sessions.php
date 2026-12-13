@@ -12,7 +12,7 @@ use Symfony\Component\Console\Style\StyleInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
- * Logs every user out.
+ * Logs users out.
  */
 final class Sessions {
 
@@ -80,6 +80,79 @@ final class Sessions {
       $this->logger->warning('Could not log out each user, so emptied the sessions table instead: @message', ['@message' => $e->getMessage()]);
       return $this->deleteTable();
     }
+  }
+
+  /**
+   * Checks that a logout command was given --all or users, but not both.
+   *
+   * @throws \InvalidArgumentException
+   *   When --all comes with users.
+   */
+  public static function checkOptions(bool $all, string $names, string $uids, string $mails): void {
+    if ($all && ($names . $uids . $mails) !== '') {
+      throw new \InvalidArgumentException('Give either --all or the users to log out, not both.');
+    }
+  }
+
+  /**
+   * Logs out the users named, and records a notice in the user log for each.
+   *
+   * @param string $names
+   *   A comma-separated list of user names.
+   * @param string $uids
+   *   A comma-separated list of user IDs.
+   * @param string $mails
+   *   A comma-separated list of email addresses.
+   * @param bool $table
+   *   TRUE to delete their rows of the sessions table in one query, even when
+   *   the session repository is available.
+   *
+   * @return string
+   *   The names of the users logged out, e.g. "editor, admin".
+   *
+   * @throws \InvalidArgumentException
+   *   When no user is given, or one of them doesn't exist.
+   */
+  public function logout(string $names = '', string $uids = '', string $mails = '', bool $table = FALSE): string {
+    $storage = $this->entityTypeManager->getStorage('user');
+    $accounts = [];
+    $missing = [];
+    $lookups = [
+      'name' => $names,
+      'uid' => $uids,
+      'mail' => $mails,
+    ];
+    foreach ($lookups as $property => $values) {
+      foreach (array_filter(array_map('trim', explode(',', $values)), fn (string $value) => $value !== '') as $value) {
+        $matches = $storage->loadByProperties([$property => $value]);
+        if ($account = reset($matches)) {
+          $accounts[(int) $account->id()] = $account->getAccountName();
+        }
+        else {
+          $missing[] = $value;
+        }
+      }
+    }
+    if ($missing) {
+      throw new \InvalidArgumentException(sprintf('No user matches %s.', implode(', ', $missing)));
+    }
+    if (!$accounts) {
+      throw new \InvalidArgumentException('Give the user names, --uid, or --mail of the users to log out, or --all.');
+    }
+    if ($table || !$this->repository) {
+      if ($this->database->schema()->tableExists('sessions')) {
+        $this->database->delete('sessions')->condition('uid', array_keys($accounts), 'IN')->execute();
+      }
+    }
+    else {
+      foreach (array_keys($accounts) as $uid) {
+        $this->repository->deleteAll($uid);
+      }
+    }
+    foreach ($accounts as $name) {
+      $this->logger->notice('Logged out @name.', ['@name' => $name]);
+    }
+    return implode(', ', $accounts);
   }
 
   /**

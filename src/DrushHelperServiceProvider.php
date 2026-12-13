@@ -15,7 +15,7 @@ use DaveReid\DrushHelper\Command\SearchResetCommand;
 use DaveReid\DrushHelper\Command\SearchStatusCommand;
 use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
-use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
+use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\EventSubscriber\EmptyConfigImportSubscriber;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceModifierInterface;
@@ -71,7 +71,7 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface, Serv
       SearchStatusCommand::class,
       SearchIndexCommand::class,
       SearchResetCommand::class,
-      UserLogoutAllCommand::class,
+      UserLogoutCommand::class,
     ];
     foreach ($classes as $class) {
       $container->register($class, $class)

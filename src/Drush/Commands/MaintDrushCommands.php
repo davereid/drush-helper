@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper\Drush\Commands;
 
-use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
+use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\Sessions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -15,7 +15,7 @@ use Drush\Exceptions\UserAbortException;
  * Maintenance mode and logout commands, for Drush 12 to 14.
  *
  * The maint:enable and maint:disable commands use Drush 15's names. Drush 15
- * runs maint:enable and user:logout-all on core's dr: see src/Command.
+ * runs maint:enable and user:logout on core's dr: see src/Command.
  */
 class MaintDrushCommands extends DrushCommands {
 
@@ -51,22 +51,44 @@ class MaintDrushCommands extends DrushCommands {
   }
 
   /**
-   * Logs every user out, by deleting all sessions.
+   * Logs users out, by deleting their sessions.
    *
+   * @param string $names
+   *   The user names.
    * @param array<string, mixed> $options
    *   The command's options.
    *
    * @throws \Drush\Exceptions\UserAbortException
    */
-  #[CLI\Command(name: 'user:logout-all')]
+  #[CLI\Command(name: 'user:logout')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
-  #[CLI\Option(name: 'table', description: UserLogoutAllCommand::TABLE_HELP)]
-  public function logoutAll(array $options = ['table' => FALSE]): void {
+  #[CLI\Argument(name: 'names', description: UserLogoutCommand::NAMES_HELP)]
+  #[CLI\Option(name: 'uid', description: UserLogoutCommand::UID_HELP)]
+  #[CLI\Option(name: 'mail', description: UserLogoutCommand::MAIL_HELP)]
+  #[CLI\Option(name: 'all', description: UserLogoutCommand::ALL_HELP)]
+  #[CLI\Option(name: 'table', description: UserLogoutCommand::TABLE_HELP)]
+  #[CLI\Usage(name: 'drush user:logout editor,admin', description: 'Logs out the users named editor and admin.')]
+  #[CLI\Usage(name: 'drush user:logout --all', description: 'Logs every user out.')]
+  public function logout(
+    string $names = '',
+    array $options = [
+      'uid' => '',
+      'mail' => '',
+      'all' => FALSE,
+      'table' => FALSE,
+    ],
+  ): void {
+    $sessions = Sessions::create(\Drupal::getContainer());
+    $all = (bool) $options['all'];
+    Sessions::checkOptions($all, $names, (string) $options['uid'], (string) $options['mail']);
+    if (!$all) {
+      $this->io()->success(sprintf('Logged out %s.', $sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table'])));
+      return;
+    }
     if (!$this->io()->confirm('Log every user out?')) {
       throw new UserAbortException();
     }
-    $result = Sessions::create(\Drupal::getContainer())->logoutAll((bool) $options['table'], $this->io());
-    $this->io()->success(sprintf('Logged out all users: %s.', $result));
+    $this->io()->success(sprintf('Logged out all users: %s.', $sessions->logoutAll((bool) $options['table'], $this->io())));
   }
 
 }

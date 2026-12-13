@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2154 # Sourced by tests/functional.sh, which sets the variables.
-# maint:enable, maint:disable, and user:logout-all. Kernel tests cover logging users out.
+# maint:enable, maint:disable, and user:logout. Kernel tests cover logging users out.
 cmds=()
 if [ "$drush_version" -lt 15 ]; then
   cmds+=("$drush")
@@ -34,6 +34,12 @@ for cmd in "${cmds[@]}"; do
   "$cmd" maint:enable
   expect_maintenance 1
   "$php" maint:disable
-  "$cmd" --no-interaction user:logout-all
-  "$cmd" --no-interaction user:logout-all --table
+  "$cmd" user:logout admin
+  "$cmd" --no-interaction user:logout --all
+  "$cmd" --no-interaction user:logout --all --table
+  # It never logs everyone out without --all.
+  if "$cmd" --no-interaction user:logout >/dev/null 2>&1; then
+    echo "FAIL: $cmd user:logout without users or --all succeeded." >&2
+    exit 1
+  fi
 done

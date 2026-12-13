@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Tests\Kernel;
 
 use DaveReid\DrushHelper\Command\MaintEnableCommand;
-use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
+use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\Sessions;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Session\UserSessionRepositoryInterface;
@@ -22,7 +22,7 @@ use Symfony\Component\ErrorHandler\BufferingLogger;
  * Tests logging every user out, and maint:enable, for core's dr command.
  */
 #[CoversClass(Sessions::class)]
-#[CoversClass(UserLogoutAllCommand::class)]
+#[CoversClass(UserLogoutCommand::class)]
 #[CoversClass(MaintEnableCommand::class)]
 #[Group('drush_helper')]
 #[RunTestsInSeparateProcesses]
@@ -50,35 +50,69 @@ final class SessionsTest extends KernelTestBase {
     $this->installEntitySchema('user');
     // The anonymous user, and one account: each gets a session.
     User::create(['uid' => 0, 'name' => ''])->save();
-    User::create(['uid' => 5, 'name' => 'editor'])->save();
+    User::create(['uid' => 5, 'name' => 'editor', 'mail' => 'editor@example.com'])->save();
   }
 
   /**
-   * Tests user:logout-all, with no sessions table, declining, and confirming.
+   * Tests user:logout --all, with no sessions table, declining, and confirming.
    */
   public function testLogoutAll(): void {
     // Core creates the sessions table when it first saves a session.
-    $this->assertSame(Command::SUCCESS, $this->runCommand(UserLogoutAllCommand::class)->getStatusCode());
+    $this->assertSame(Command::SUCCESS, $this->runCommand(UserLogoutCommand::class, ['--all' => TRUE])->getStatusCode());
     $this->assertCount(1, $this->getLogs());
 
     $this->createSessions();
-    $tester = $this->runCommand(UserLogoutAllCommand::class, [], ['no']);
+    $tester = $this->runCommand(UserLogoutCommand::class, ['--all' => TRUE], ['no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertSame(2, $this->countSessions());
 
     // Drupal 11.4 and later log out each account through the session
     // repository.
-    $tester = $this->runCommand(UserLogoutAllCommand::class);
+    $tester = $this->runCommand(UserLogoutCommand::class, ['--all' => TRUE]);
     $expected = interface_exists(UserSessionRepositoryInterface::class) ? 'logged out 2 accounts' : 'deleted 2 sessions';
     $this->assertStringContainsString("Logged out all users: $expected.", $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
     $this->assertSame(["Logged out all users: $expected."], $this->getLogs());
 
     $this->createSessions();
-    $tester = $this->runCommand(UserLogoutAllCommand::class, ['--table' => TRUE]);
+    $tester = $this->runCommand(UserLogoutCommand::class, ['--all' => TRUE, '--table' => TRUE]);
     $this->assertStringContainsString('Logged out all users: deleted 2 sessions.', $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
     $this->assertSame(['Logged out all users: deleted 2 sessions.'], $this->getLogs());
+  }
+
+  /**
+   * Tests user:logout with user names, IDs, and emails, and its errors.
+   */
+  public function testLogoutUsers(): void {
+    $inputs = [
+      ['names' => 'editor'],
+      ['--uid' => '5'],
+      ['--mail' => 'editor@example.com', '--table' => TRUE],
+    ];
+    foreach ($inputs as $input) {
+      $this->createSessions();
+      $tester = $this->runCommand(UserLogoutCommand::class, $input);
+      $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+      $this->assertStringContainsString('Logged out editor.', $tester->getDisplay());
+      // The anonymous user's session is left.
+      $this->assertSame(1, $this->countSessions());
+      $this->assertSame(['Logged out editor.'], $this->getLogs());
+    }
+
+    $this->createSessions();
+    $errors = [
+      'Give the user names, --uid, or --mail of the users to log out, or --all.' => [],
+      'No user matches nobody, 99.' => ['names' => 'editor,nobody', '--uid' => '99'],
+      'Give either --all or the users to log out, not both.' => ['names' => 'editor', '--all' => TRUE],
+    ];
+    foreach ($errors as $message => $input) {
+      $tester = $this->runCommand(UserLogoutCommand::class, $input);
+      $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+      $this->assertStringContainsString($message, preg_replace('/\s+/', ' ', $tester->getDisplay()));
+    }
+    $this->assertSame(2, $this->countSessions());
+    $this->assertSame([], $this->getLogs());
   }
 
   /**
@@ -182,7 +216,7 @@ final class SessionsTest extends KernelTestBase {
   /**
    * Runs a command, interactively when there are answers to give.
    *
-   * @param class-string<\DaveReid\DrushHelper\Command\UserLogoutAllCommand|\DaveReid\DrushHelper\Command\MaintEnableCommand> $class
+   * @param class-string<\DaveReid\DrushHelper\Command\UserLogoutCommand|\DaveReid\DrushHelper\Command\MaintEnableCommand> $class
    *   The command class.
    * @param array<string, mixed> $input
    *   The arguments and options.
