@@ -25,6 +25,11 @@ runs:
         if [ "${DRUPAL_CORE#^}" -ge 12 ]; then
           composer require --no-update --dev drupal/search
         fi
+        # Drupal 10 is past its end of life, so Composer blocks every 10.x release for advisories
+        # without a fix. Remove this, and the Drupal 10 jobs, once Drupal 10 support is dropped.
+        if [ "${DRUPAL_CORE#^}" -lt 11 ]; then
+          export COMPOSER_NO_BLOCKING=1
+        fi
         composer update --no-interaction --no-progress --with "drush/drush:^$DRUSH_VERSION"
         # Kernel tests find the test modules in tests/modules and tests/themes here.
         mkdir -p web/modules/custom/drush_helper
