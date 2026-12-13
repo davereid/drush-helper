@@ -29,7 +29,7 @@ final class SchemaVersions {
    * Creates the helper from the container.
    */
   public static function create(ContainerInterface $container): self {
-    return new self($container->get('update.update_hook_registry'), $container->get('module_handler'), $container->get('logger.factory')->get('helper'));
+    return new self($container->get('update.update_hook_registry'), $container->get('module_handler'), $container->get('logger.factory')->get('system'));
   }
 
   /**
