@@ -64,6 +64,17 @@ drush search:index --all --limit=0
 drush search:reset node_search --clear
 ```
 
+### Cache types
+
+Two more types for Drush's `cache:clear`:
+
+- `libraries` clears the library definitions and the aggregated CSS and JavaScript, after you change a `*.libraries.yml` file.
+- `bootstrap` empties the bootstrap cache bin, like `cache:clear bin bootstrap`.
+
+```shell
+drush cache:clear libraries
+```
+
 ## Helpers for Drush commands
 
 Drush passes every option given on the command line to the subprocesses it starts, including your command's own options. When your command runs a batch, `--format=csv` makes Drush 13 and 14's `batch:process` subprocess fail with "Output is empty", and a repeated option becomes `Array` with an "Array to string conversion" warning ([drush-ops/drush#6711](https://github.com/drush-ops/drush/issues/6711)).

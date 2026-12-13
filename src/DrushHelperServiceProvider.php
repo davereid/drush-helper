@@ -12,6 +12,7 @@ use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderInterface;
+use Drush\Event\CacheClearEvent;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -52,6 +53,12 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
         ->setArguments([new Reference('service_container')])
         ->setPublic(TRUE)
         ->addTag('console.command');
+    }
+
+    // Drush 14 added the event, so Drush 12 and 13 use CacheDrushCommands.
+    if (class_exists(CacheClearEvent::class)) {
+      $container->register(CacheClearSubscriber::class, CacheClearSubscriber::class)
+        ->addTag('event_subscriber');
     }
   }
 
