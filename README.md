@@ -83,6 +83,21 @@ drush search:index --all --limit=0
 drush search:reset node_search --clear
 ```
 
+### Maintenance mode and logging users out
+
+- `maint:enable` puts the site into maintenance mode, then logs every user out, so nobody keeps editing while it's down. `--no-logout` leaves them logged in.
+- `maint:disable` takes the site out of maintenance mode.
+- `user:logout-all` logs every user out, after asking.
+
+Drush 15 has its own `maint:enable` and `maint:disable` on `dr`: this package replaces its `maint:enable` to add the logout. For Drush 12 to 14, it adds both commands, with the names Drush 15 uses; Drush's own `maint:set` still works.
+
+Logging users out deletes every row of the `sessions` table and records a notice in the `user` log. Sites that keep sessions somewhere else, such as Redis, aren't covered.
+
+```shell
+drush maint:enable
+drush maint:disable
+```
+
 ## Sites that don't export their configuration
 
 On a site with no exported configuration, `drush config:import`, and so `drush deploy`, fails with core's "This import is empty and if applied would delete all of your configuration, so has been rejected." With Drush Helper installed, an empty import on the command line keeps the active configuration instead: the import finds no changes, and logs a warning. This works with every Drush version, and with core's own `config:import` command, since they all prepare the import the same way. The configuration synchronization page is left alone, and still says "There is no staged configuration."
