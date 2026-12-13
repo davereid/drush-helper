@@ -186,13 +186,13 @@ final class SchemaVersionsTest extends KernelTestBase {
   }
 
   /**
-   * Gets the messages logged in the system channel, and clears the logs.
+   * Gets the messages logged in the update channel, and clears the logs.
    *
    * @return string[]
    *   The messages, with their placeholders replaced.
    */
   private function getLogs(): array {
-    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'system');
+    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'update');
     return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_map('strval', array_filter($log[2], fn ($value, $key) => is_string($key) && str_starts_with($key, '@'), ARRAY_FILTER_USE_BOTH))), $logs));
   }
 
