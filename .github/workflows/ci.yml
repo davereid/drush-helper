@@ -99,7 +99,7 @@ jobs:
         with:
           php-version: ${{ matrix.php }}
           tools: composer
-      - uses: ./.github/actions/build-drupal
+      - uses: ./.github/actions/build-drupal # zizmor: ignore[self-repository] actionlint rejects $/: https://github.com/rhysd/actionlint/issues/711
         with:
           drupal: ${{ matrix.drupal }}
           drush: ${{ matrix.drush }}
@@ -132,7 +132,7 @@ jobs:
           php-version: ${{ matrix.php }}
           tools: composer
       - run: composer validate --strict
-      - uses: ./.github/actions/build-drupal
+      - uses: ./.github/actions/build-drupal # zizmor: ignore[self-repository] actionlint rejects $/: https://github.com/rhysd/actionlint/issues/711
         with:
           drupal: ${{ matrix.drupal }}
           drush: ${{ matrix.drush }}
