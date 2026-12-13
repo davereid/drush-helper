@@ -9,6 +9,7 @@ use DaveReid\DrushHelper\Command\SchemaGetCommand;
 use DaveReid\DrushHelper\Command\SchemaListCommand;
 use DaveReid\DrushHelper\Command\SchemaSetCommand;
 use DaveReid\DrushHelper\SchemaVersions;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -38,9 +39,13 @@ final class SchemaVersionsTest extends KernelTestBase {
   protected static $modules = ['system'];
 
   /**
-   * The logger collecting the logged messages.
+   * {@inheritdoc}
    */
-  private BufferingLogger $logger;
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    // Persisted, so module installs' container rebuilds keep its messages.
+    $container->register(BufferingLogger::class)->addTag('logger')->addTag('persist');
+  }
 
   /**
    * {@inheritdoc}
@@ -51,18 +56,8 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->container->get('module_installer')->install(['drush_helper_hooks']);
     // A schema version left by a module removed without uninstalling it.
     $this->registry()->setInstalledVersion('gone', 9001);
-    // After the install, which rebuilds the container.
-    $this->logger = new BufferingLogger();
-    $this->container->get('logger.factory')->addLogger($this->logger);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function tearDown(): void {
-    // BufferingLogger fails the test if messages are left unread.
-    $this->logger->cleanLogs();
-    parent::tearDown();
+    // Messages from the installs.
+    $this->logger()->cleanLogs();
   }
 
   /**
@@ -114,11 +109,13 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->assertSame(['Set the schema version of drush_helper_hooks from 8003 to 8002.'], $this->getLogs());
     $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => 'current+1']);
     $this->assertSame(8003, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+    $this->assertSame(['Set the schema version of drush_helper_hooks from 8002 to 8003.'], $this->getLogs());
 
     // Below hook_update_last_removed() is allowed, with a warning.
     $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => '8000']);
     $this->assertStringContainsString('lower than drush_helper_hooks_update_last_removed(), 8001', $tester->getDisplay());
     $this->assertSame(8000, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+    $this->assertSame(['Set the schema version of drush_helper_hooks from 8003 to 8000.'], $this->getLogs());
 
     $tester = $this->runCommand(SchemaSetCommand::class, ['module' => 'drush_helper_hooks', 'version' => '8000']);
     $this->assertStringContainsString('already at schema version 8000', $tester->getDisplay());
@@ -147,6 +144,7 @@ final class SchemaVersionsTest extends KernelTestBase {
 
     $this->runCommand(SchemaSetCommand::class, [], ['drush_helper_hooks', '8002', 'yes']);
     $this->assertSame(8002, $this->registry()->getInstalledVersion('drush_helper_hooks'));
+    $this->assertSame(['Set the schema version of drush_helper_hooks from 8003 to 8002.'], $this->getLogs());
   }
 
   /**
@@ -176,13 +174,27 @@ final class SchemaVersionsTest extends KernelTestBase {
     $tester = $this->runCommand(SchemaDeleteCommand::class, [], ['gone', 'yes']);
     $this->assertMatchesRegularExpression('/\[all +\] All\s+\[also_gone\] also_gone\s+\[gone +\] gone/', $tester->getDisplay());
     $this->assertSame(['also_gone'], array_keys(array_diff_key($this->registry()->getAllInstalledVersions(), $this->container->get('module_handler')->getModuleList())));
+    $this->assertSame(['Deleted the schema version of gone, which was 9001.'], $this->getLogs());
 
     $this->registry()->setInstalledVersion('gone', 9001);
     $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+    $this->assertSame([
+      'Deleted the schema version of also_gone, which was 8000.',
+      'Deleted the schema version of gone, which was 9001.',
+    ], $this->getLogs());
     $this->assertSame([], array_diff_key($this->registry()->getAllInstalledVersions(), $this->container->get('module_handler')->getModuleList()));
 
     $this->expectExceptionMessage('No removed modules have schema versions.');
     $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+  }
+
+  /**
+   * Gets the logger collecting the logged messages.
+   */
+  private function logger(): BufferingLogger {
+    $logger = $this->container->get(BufferingLogger::class);
+    assert($logger instanceof BufferingLogger);
+    return $logger;
   }
 
   /**
@@ -192,7 +204,7 @@ final class SchemaVersionsTest extends KernelTestBase {
    *   The messages, with their placeholders replaced.
    */
   private function getLogs(): array {
-    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'update');
+    $logs = array_filter($this->logger()->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'update');
     return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_map('strval', array_filter($log[2], fn ($value, $key) => is_string($key) && str_starts_with($key, '@'), ARRAY_FILTER_USE_BOTH))), $logs));
   }
 

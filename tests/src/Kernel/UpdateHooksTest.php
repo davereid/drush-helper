@@ -7,6 +7,7 @@ namespace DaveReid\DrushHelper\Tests\Kernel;
 use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
 use DaveReid\DrushHelper\UpdateHooks;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -34,9 +35,13 @@ final class UpdateHooksTest extends KernelTestBase {
   protected static $modules = ['system'];
 
   /**
-   * The logger collecting the logged messages.
+   * {@inheritdoc}
    */
-  private BufferingLogger $logger;
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    // Persisted, so module installs' container rebuilds keep its messages.
+    $container->register(BufferingLogger::class)->addTag('logger')->addTag('persist');
+  }
 
   /**
    * {@inheritdoc}
@@ -46,18 +51,8 @@ final class UpdateHooksTest extends KernelTestBase {
     // A full install, which records the extensions' post-update hooks as run.
     $this->container->get('module_installer')->install(['drush_helper_hooks']);
     $this->container->get('theme_installer')->install(['drush_helper_hooks_theme']);
-    // After the installs, which rebuild the container.
-    $this->logger = new BufferingLogger();
-    $this->container->get('logger.factory')->addLogger($this->logger);
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function tearDown(): void {
-    // BufferingLogger fails the test if messages are left unread.
-    $this->logger->cleanLogs();
-    parent::tearDown();
+    // Messages from the installs.
+    $this->logger()->cleanLogs();
   }
 
   /**
@@ -71,6 +66,7 @@ final class UpdateHooksTest extends KernelTestBase {
 
     $this->hooks(UpdateHooks::POST_UPDATE)->reset('drush_helper_hooks_theme_post_update_first');
     $this->assertContains(['extension' => 'drush_helper_hooks_theme', 'name' => 'first', 'status' => 'pending'], $this->hooks(UpdateHooks::POST_UPDATE)->getList());
+    $this->assertSame(['Reset drush_helper_hooks_theme_post_update_first, so it runs again.'], $this->getLogs());
   }
 
   /**
@@ -101,6 +97,7 @@ final class UpdateHooksTest extends KernelTestBase {
     $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $first);
     $this->assertStringContainsString('Reset drush_helper_hooks_deploy_first(), so they run again.', $tester->getDisplay());
     $this->assertSame(['drush_helper_hooks_deploy_second'], $this->hooks(UpdateHooks::DEPLOY)->getDone());
+    $this->assertSame(['Reset drush_helper_hooks_deploy_first, so it runs again.'], $this->getLogs());
 
     try {
       $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $first);
@@ -136,12 +133,26 @@ final class UpdateHooksTest extends KernelTestBase {
     $this->recordDeployHooks('first', 'second');
     $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, ['all', 'yes']);
     $this->assertSame([], $this->hooks(UpdateHooks::DEPLOY)->getDone());
+    $this->assertSame([
+      'Reset drush_helper_hooks_deploy_first, so it runs again.',
+      'Reset drush_helper_hooks_deploy_second, so it runs again.',
+    ], $this->getLogs());
 
     // Without an extension there's no "All": it would rerun core's hooks too.
     $answers = ['drush_helper_hooks_theme_post_update_first', 'yes'];
     $tester = $this->runCommand('updatedb:post-update-reset', UpdateHooks::POST_UPDATE, [], $answers);
     $this->assertStringNotContainsString('[all', $tester->getDisplay());
     $this->assertNotContains('drush_helper_hooks_theme_post_update_first', $this->hooks(UpdateHooks::POST_UPDATE)->getDone());
+    $this->assertSame(['Reset drush_helper_hooks_theme_post_update_first, so it runs again.'], $this->getLogs());
+  }
+
+  /**
+   * Gets the logger collecting the logged messages.
+   */
+  private function logger(): BufferingLogger {
+    $logger = $this->container->get(BufferingLogger::class);
+    assert($logger instanceof BufferingLogger);
+    return $logger;
   }
 
   /**
@@ -151,7 +162,7 @@ final class UpdateHooksTest extends KernelTestBase {
    *   The messages, with their placeholders replaced.
    */
   private function getLogs(): array {
-    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'update');
+    $logs = array_filter($this->logger()->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'update');
     return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_filter($log[2], 'is_string')), $logs));
   }
 

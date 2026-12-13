@@ -8,6 +8,7 @@ use DaveReid\DrushHelper\EventSubscriber\EmptyConfigImportSubscriber;
 use Drupal\Core\Config\MemoryStorage;
 use Drupal\Core\Config\StorageComparer;
 use Drupal\Core\Config\StorageInterface;
+use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\KernelTests\KernelTestBase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -28,9 +29,13 @@ final class EmptyConfigImportSubscriberTest extends KernelTestBase {
   protected static $modules = ['system'];
 
   /**
-   * The logger collecting the logged messages.
+   * {@inheritdoc}
    */
-  private BufferingLogger $logger;
+  public function register(ContainerBuilder $container): void {
+    parent::register($container);
+    // Persisted, so module installs' container rebuilds keep its messages.
+    $container->register(BufferingLogger::class)->addTag('logger')->addTag('persist');
+  }
 
   /**
    * {@inheritdoc}
@@ -46,8 +51,8 @@ final class EmptyConfigImportSubscriberTest extends KernelTestBase {
     $modules = $extension->get('module');
     ksort($modules);
     $extension->set('module', $modules)->save();
-    $this->logger = new BufferingLogger();
-    $this->container->get('logger.factory')->addLogger($this->logger);
+    // Messages from the setup.
+    $this->logger()->cleanLogs();
   }
 
   /**
@@ -92,13 +97,22 @@ final class EmptyConfigImportSubscriberTest extends KernelTestBase {
   }
 
   /**
+   * Gets the logger collecting the logged messages.
+   */
+  private function logger(): BufferingLogger {
+    $logger = $this->container->get(BufferingLogger::class);
+    assert($logger instanceof BufferingLogger);
+    return $logger;
+  }
+
+  /**
    * Gets the messages logged in the helper channel, and clears the logs.
    *
    * @return string[]
    *   The messages.
    */
   private function getLogs(): array {
-    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'helper');
+    $logs = array_filter($this->logger()->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'helper');
     return array_values(array_map(fn (array $log) => (string) $log[1], $logs));
   }
 
