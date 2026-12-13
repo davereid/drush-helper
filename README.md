@@ -81,6 +81,18 @@ drush search:index --all --limit=0
 drush search:reset node_search --clear
 ```
 
+## Sites that don't export their configuration
+
+On a site with no exported configuration, `drush config:import`, and so `drush deploy`, fails with core's "This import is empty and if applied would delete all of your configuration, so has been rejected." With Drush Helper installed, an empty import on the command line keeps the active configuration instead: the import finds no changes, and logs a warning. This works with every Drush version, and with core's own `config:import` command, since they all prepare the import the same way. The configuration synchronization page is left alone, and still says "There is no staged configuration."
+
+Imports that have configuration aren't changed. On a site that does export its configuration, a wrong `config_sync_directory` at deploy time would now deploy without importing, with only the warning. To make empty imports fail as in core, add this to `settings.php`:
+
+```php
+$settings['drush_helper_skip_empty_config_import'] = FALSE;
+```
+
+See the core issue [Allow sites that don't use configuration sync to set $settings['config_sync_directory'] to FALSE](https://www.drupal.org/project/drupal/issues/3646468).
+
 ## Helpers for Drush commands
 
 Drush passes every option given on the command line to the subprocesses it starts, including your command's own options. When your command runs a batch, `--format=csv` makes Drush 13 and 14's `batch:process` subprocess fail with "Output is empty", and a repeated option becomes `Array` with an "Array to string conversion" warning ([drush-ops/drush#6711](https://github.com/drush-ops/drush/issues/6711)).
@@ -112,7 +124,7 @@ ddev exec vendor/bin/dr search:status
 
 `ddev test-site [drupal major] [drush major]` (defaults: 11 and 13) installs those versions and a new Standard site, then enables the test fixtures: a module and a theme with post-update and deploy hooks, and five nodes on two search pages to index. For example, `ddev test-site 12 14` builds Drupal 12 with Drush 14. Drupal 12 needs PHP 8.5: add `php_version: "8.5"` to `.ddev/config.local.yaml` and run `ddev restart` first.
 
-`ddev phpunit tests/src` runs the Kernel tests, which cover the shared code and the `dr` commands, including their prompts.
+`ddev phpunit tests/src` runs the Kernel tests, which cover the shared code and the `dr` commands, including their prompts. `ddev exec vendor/bin/phpcs` checks Drupal's coding standards, and `ddev exec vendor/bin/phpstan analyse` runs PHPStan.
 
 `tests/functional.sh` installs the package into a new Drupal project with SQLite, then runs each group of commands' checks in `tests/checks`. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions, and `CHECKS` runs only the groups it names:
 

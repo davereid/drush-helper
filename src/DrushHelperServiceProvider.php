@@ -14,12 +14,16 @@ use DaveReid\DrushHelper\Command\SearchResetCommand;
 use DaveReid\DrushHelper\Command\SearchStatusCommand;
 use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
+use DaveReid\DrushHelper\EventSubscriber\EmptyConfigImportSubscriber;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderInterface;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * Adds this package's commands to Drupal core's dr command.
+ *
+ * It also registers EmptyConfigImportSubscriber, so config imports on the
+ * command line work on sites that don't export their configuration.
  *
  * Core only discovers dr commands in enabled modules, so src/autoload.php
  * registers this provider instead, as Drush 15 does.
@@ -39,7 +43,11 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
     $commands = [
       'updatedb:post-update-list' => [UpdateHookListCommand::class, UpdateHooks::POST_UPDATE, []],
       // The aliases are Helper's name for it.
-      'updatedb:post-update-reset' => [UpdateHookResetCommand::class, UpdateHooks::POST_UPDATE, ['module:post-update:reset', 'mpur']],
+      'updatedb:post-update-reset' => [
+        UpdateHookResetCommand::class,
+        UpdateHooks::POST_UPDATE,
+        ['module:post-update:reset', 'mpur'],
+      ],
       'deploy:hook-list' => [UpdateHookListCommand::class, UpdateHooks::DEPLOY, []],
       'deploy:hook-reset' => [UpdateHookResetCommand::class, UpdateHooks::DEPLOY, []],
     ];
@@ -66,6 +74,10 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
         ->setPublic(TRUE)
         ->addTag('console.command');
     }
+
+    $container->register(EmptyConfigImportSubscriber::class, EmptyConfigImportSubscriber::class)
+      ->setArguments([new Reference('config.storage'), new Reference('logger.factory')])
+      ->addTag('event_subscriber');
   }
 
 }

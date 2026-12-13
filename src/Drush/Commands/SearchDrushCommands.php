@@ -25,11 +25,22 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
 
   /**
    * Shows how many items each search page has indexed and has remaining.
+   *
+   * @param string|null $pageId
+   *   A search page ID.
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'search:status')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
   #[CLI\Argument(name: 'pageId', description: 'A search page ID. Defaults to every indexable search page.')]
-  #[CLI\FieldLabels(labels: ['id' => 'ID', 'label' => 'Label', 'indexed' => 'Indexed', 'remaining' => 'Remaining', 'total' => 'Total'])]
+  #[CLI\FieldLabels(labels: [
+    'id' => 'ID',
+    'label' => 'Label',
+    'indexed' => 'Indexed',
+    'remaining' => 'Remaining',
+    'total' => 'Total',
+  ])]
   #[CLI\Usage(name: 'drush search:status', description: 'Shows the index status of every indexable search page.')]
   public function status(?string $pageId = NULL, array $options = ['format' => 'table']): RowsOfFields {
     return new RowsOfFields(SearchPages::create(\Drupal::getContainer())->getStatus($pageId));
@@ -42,6 +53,11 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
    * items, like cron. With more than one page, each is indexed in its own
    * Drush process, so memory is freed between pages and a page that fails
    * doesn't stop the others.
+   *
+   * @param string|null $pageId
+   *   A search page ID.
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'search:index')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
@@ -60,8 +76,9 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
       $self = $this->siteAliasManager()->getSelf();
       $failed = [];
       foreach (array_keys($pages) as $id) {
-        // Only Drush's global options, since --all can't be combined with a page ID.
-        $process = $this->processManager()->drush($self, 'search:index', [$id], ['limit' => (string) $limit] + DrushHelper::getGlobalOptions());
+        // Only Drush's global options: --all can't be used with a page ID.
+        $options = ['limit' => (string) $limit] + DrushHelper::getGlobalOptions();
+        $process = $this->processManager()->drush($self, 'search:index', [$id], $options);
         $process->setTimeout(NULL);
         if ($process->run($process->showRealtime()) !== 0) {
           $failed[] = $id;
@@ -79,6 +96,11 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
 
   /**
    * Marks search pages for reindexing, or empties their index.
+   *
+   * @param string|null $pageId
+   *   A search page ID.
+   * @param array<string, mixed> $options
+   *   The command's options.
    */
   #[CLI\Command(name: 'search:reset')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]

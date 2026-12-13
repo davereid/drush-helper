@@ -6,6 +6,7 @@ Helpful Drush commands, installed with Composer as a `drupal-drush` package. It 
 
 - Command classes go in `src/Drush/Commands/` (namespace `DaveReid\DrushHelper\Drush\Commands`), and their names must end in `DrushCommands`. Drush 12 doesn't discover other names, even though Drush 13 does.
 - Support every Drush major in `composer.json`'s `drush/drush` constraint, and test each one in CI.
+- Follow Drupal's coding standards (`Drupal` and `DrupalPractice`, in `phpcs.xml.dist`) and PHPStan level 6 (`phpstan.neon.dist`). Check with `ddev exec vendor/bin/phpcs` and `ddev exec vendor/bin/phpstan analyse`. The `Lint code` jobs run both, plus `composer validate --strict`, on the oldest and newest Drupal and PHP. Code that only runs with some Drush or Drupal majors may need an inline `@phpstan-ignore` with the reason.
 
 ## Tests
 
@@ -24,3 +25,8 @@ Helpful Drush commands, installed with Composer as a `drupal-drush` package. It 
 ## Releases
 
 - PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/): PRs are squash-merged, and release-please reads the titles to pick the next version and write the changelog. `ci:`, `docs:`, `test:` and `chore:` changes don't make a release.
+
+## drupal.org mirror
+
+- The drupal.org general project [helper_drush](https://www.drupal.org/project/helper_drush) mirrors `main` on its `1.x` branch, to run drupal.org's GitLab CI templates (`.gitlab-ci.yml`, `.deprecation-ignore.txt`). GitHub stays the home for issues, PRs, and releases.
+- To sync it, merge `origin/main` into `1.x` and push to `git@git.drupal.org:project/helper_drush.git`. Never force-push `1.x`, its default branch. After a GitHub release, merge its tag into `1.x` and tag that commit with the same version, without the `v`, so both have the same versions.

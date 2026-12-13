@@ -54,7 +54,7 @@ final class DrushHelper {
    */
   private static function withGlobalOptions(callable $callback): mixed {
     $config = Drush::config();
-    $names = $config->get('runtime.options', []);
+    $names = $config->get('runtime.options') ?? [];
     $definition = Drush::getApplication()->getDefinition();
     $config->set('runtime.options', array_values(array_filter(
       $names,

@@ -79,12 +79,13 @@ final class UpdateHooksTest extends KernelTestBase {
    */
   public function testResetByName(): void {
     $this->recordDeployHooks('first', 'second');
-    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, ['extension' => 'drush_helper_hooks', 'name' => 'first']);
+    $first = ['extension' => 'drush_helper_hooks', 'name' => 'first'];
+    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $first);
     $this->assertStringContainsString('Reset drush_helper_hooks_deploy_first(), so they run again.', $tester->getDisplay());
     $this->assertSame(['drush_helper_hooks_deploy_second'], $this->hooks(UpdateHooks::DEPLOY)->getDone());
 
     try {
-      $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, ['extension' => 'drush_helper_hooks', 'name' => 'first']);
+      $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $first);
       $this->fail('Resetting a hook that has not run should fail.');
     }
     catch (\InvalidArgumentException $e) {
@@ -100,22 +101,25 @@ final class UpdateHooksTest extends KernelTestBase {
    */
   public function testResetChoice(): void {
     $this->recordDeployHooks('first', 'second');
+    $extension = ['extension' => 'drush_helper_hooks'];
+    $first = 'drush_helper_hooks_deploy_first';
 
     // Declining the confirmation changes nothing.
-    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, ['extension' => 'drush_helper_hooks'], ['drush_helper_hooks_deploy_first', 'no']);
+    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, [$first, 'no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertCount(2, $this->hooks(UpdateHooks::DEPLOY)->getDone());
 
-    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, ['extension' => 'drush_helper_hooks'], ['drush_helper_hooks_deploy_first', 'yes']);
+    $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, [$first, 'yes']);
     $this->assertStringContainsString('All', $tester->getDisplay());
     $this->assertSame(['drush_helper_hooks_deploy_second'], $this->hooks(UpdateHooks::DEPLOY)->getDone());
 
     $this->recordDeployHooks('first', 'second');
-    $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, ['extension' => 'drush_helper_hooks'], ['all', 'yes']);
+    $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, ['all', 'yes']);
     $this->assertSame([], $this->hooks(UpdateHooks::DEPLOY)->getDone());
 
     // Without an extension there's no "All": it would rerun core's hooks too.
-    $tester = $this->runCommand('updatedb:post-update-reset', UpdateHooks::POST_UPDATE, [], ['drush_helper_hooks_theme_post_update_first', 'yes']);
+    $answers = ['drush_helper_hooks_theme_post_update_first', 'yes'];
+    $tester = $this->runCommand('updatedb:post-update-reset', UpdateHooks::POST_UPDATE, [], $answers);
     $this->assertStringNotContainsString('[all', $tester->getDisplay());
     $this->assertNotContains('drush_helper_hooks_theme_post_update_first', $this->hooks(UpdateHooks::POST_UPDATE)->getDone());
   }

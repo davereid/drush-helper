@@ -10,4 +10,6 @@
 
 declare(strict_types=1);
 
-$GLOBALS['conf']['container_service_providers']['DrushHelperServiceProvider'] = \DaveReid\DrushHelper\DrushHelperServiceProvider::class;
+use DaveReid\DrushHelper\DrushHelperServiceProvider;
+
+$GLOBALS['conf']['container_service_providers']['DrushHelperServiceProvider'] = DrushHelperServiceProvider::class;

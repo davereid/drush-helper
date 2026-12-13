@@ -65,10 +65,20 @@ final class SearchCommandsTest extends KernelTestBase {
     // Node search pages, the second sharing the first's index. search_node
     // installs node_search itself.
     foreach (['node_search' => 'Content', 'second' => 'Second'] as $id => $label) {
-      SearchPage::load($id) ?? SearchPage::create(['id' => $id, 'label' => $label, 'path' => $id, 'plugin' => 'node_search'])->save();
+      SearchPage::load($id) ?? SearchPage::create([
+        'id' => $id,
+        'label' => $label,
+        'path' => $id,
+        'plugin' => 'node_search',
+      ])->save();
     }
     // User search isn't indexable, so the commands leave it out.
-    SearchPage::load('user_search') ?? SearchPage::create(['id' => 'user_search', 'label' => 'Users', 'path' => 'user', 'plugin' => 'user_search'])->save();
+    SearchPage::load('user_search') ?? SearchPage::create([
+      'id' => 'user_search',
+      'label' => 'Users',
+      'path' => 'user',
+      'plugin' => 'user_search',
+    ])->save();
   }
 
   /**
@@ -179,7 +189,7 @@ final class SearchCommandsTest extends KernelTestBase {
   /**
    * Runs a command, interactively when there are answers to give.
    *
-   * @param class-string<\Symfony\Component\Console\Command\Command> $class
+   * @param class-string<\DaveReid\DrushHelper\Command\SearchStatusCommand|\DaveReid\DrushHelper\Command\SearchIndexCommand|\DaveReid\DrushHelper\Command\SearchResetCommand> $class
    *   The command class.
    * @param array<string, mixed> $input
    *   The arguments and options.
