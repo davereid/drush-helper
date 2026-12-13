@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\ErrorHandler\BufferingLogger;
 
 /**
  * Tests the hook commands for core's dr, and UpdateHooks behind them.
@@ -33,6 +34,11 @@ final class UpdateHooksTest extends KernelTestBase {
   protected static $modules = ['system'];
 
   /**
+   * The logger collecting the logged messages.
+   */
+  private BufferingLogger $logger;
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -40,6 +46,18 @@ final class UpdateHooksTest extends KernelTestBase {
     // A full install, which records the extensions' post-update hooks as run.
     $this->container->get('module_installer')->install(['drush_helper_hooks']);
     $this->container->get('theme_installer')->install(['drush_helper_hooks_theme']);
+    // After the installs, which rebuild the container.
+    $this->logger = new BufferingLogger();
+    $this->container->get('logger.factory')->addLogger($this->logger);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    // BufferingLogger fails the test if messages are left unread.
+    $this->logger->cleanLogs();
+    parent::tearDown();
   }
 
   /**
@@ -108,10 +126,12 @@ final class UpdateHooksTest extends KernelTestBase {
     $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, [$first, 'no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertCount(2, $this->hooks(UpdateHooks::DEPLOY)->getDone());
+    $this->assertSame([], $this->getLogs());
 
     $tester = $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, [$first, 'yes']);
     $this->assertStringContainsString('All', $tester->getDisplay());
     $this->assertSame(['drush_helper_hooks_deploy_second'], $this->hooks(UpdateHooks::DEPLOY)->getDone());
+    $this->assertSame(["Reset $first, so it runs again."], $this->getLogs());
 
     $this->recordDeployHooks('first', 'second');
     $this->runCommand('deploy:hook-reset', UpdateHooks::DEPLOY, $extension, ['all', 'yes']);
@@ -122,6 +142,17 @@ final class UpdateHooksTest extends KernelTestBase {
     $tester = $this->runCommand('updatedb:post-update-reset', UpdateHooks::POST_UPDATE, [], $answers);
     $this->assertStringNotContainsString('[all', $tester->getDisplay());
     $this->assertNotContains('drush_helper_hooks_theme_post_update_first', $this->hooks(UpdateHooks::POST_UPDATE)->getDone());
+  }
+
+  /**
+   * Gets the messages logged in the drush_helper channel, and clears the logs.
+   *
+   * @return string[]
+   *   The messages, with their placeholders replaced.
+   */
+  private function getLogs(): array {
+    $logs = array_filter($this->logger->cleanLogs(), fn (array $log) => ($log[2]['channel'] ?? NULL) === 'drush_helper');
+    return array_values(array_map(fn (array $log) => strtr((string) $log[1], array_filter($log[2], 'is_string')), $logs));
   }
 
   /**

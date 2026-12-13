@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use Drupal\Core\KeyValueStore\KeyValueStoreInterface;
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Update\UpdateRegistry;
 use Drush\Commands\core\DeployHookCommands;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -39,12 +40,15 @@ final class UpdateHooks {
    *   self::POST_UPDATE or self::DEPLOY.
    * @param string[] $extensions
    *   The installed modules and themes.
+   * @param \Drupal\Core\Logger\LoggerChannelInterface $logger
+   *   The logger that records each reset.
    */
   public function __construct(
     private readonly UpdateRegistry $registry,
     private readonly KeyValueStoreInterface $keyValue,
     private readonly string $type,
     private readonly array $extensions,
+    private readonly LoggerChannelInterface $logger,
   ) {}
 
   /**
@@ -55,10 +59,11 @@ final class UpdateHooks {
       array_keys($container->get('module_handler')->getModuleList()),
       array_keys($container->get('theme_handler')->listInfo()),
     );
+    $logger = $container->get('logger.factory')->get('drush_helper');
     if ($type === self::POST_UPDATE) {
-      return new self($container->get('update.post_update_registry'), $container->get('keyvalue')->get('post_update'), $type, $extensions);
+      return new self($container->get('update.post_update_registry'), $container->get('keyvalue')->get('post_update'), $type, $extensions, $logger);
     }
-    return new self(self::createDeployRegistry($container), $container->get('keyvalue')->get('deploy_hook'), self::DEPLOY, $extensions);
+    return new self(self::createDeployRegistry($container), $container->get('keyvalue')->get('deploy_hook'), self::DEPLOY, $extensions, $logger);
   }
 
   /**
@@ -207,6 +212,9 @@ final class UpdateHooks {
    */
   public function reset(string ...$functions): void {
     $this->keyValue->set('existing_updates', array_values(array_diff($this->getDone(), $functions)));
+    foreach ($functions as $function) {
+      $this->logger->notice('Reset @function, so it runs again.', ['@function' => $function]);
+    }
   }
 
   /**
