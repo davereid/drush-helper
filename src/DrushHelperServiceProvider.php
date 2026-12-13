@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use DaveReid\DrushHelper\Command\DrupalInstalledCommand;
+use DaveReid\DrushHelper\Command\UpdateHookListCommand;
+use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\DependencyInjection\ServiceProviderInterface;
+use Symfony\Component\DependencyInjection\Reference;
 
 /**
  * Adds this package's commands to Drupal core's dr command.
@@ -24,6 +27,22 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
       ->setArguments(['%container.modules%'])
       ->setPublic(TRUE)
       ->addTag('console.command');
+
+    // The same classes serve both kinds of hook.
+    $commands = [
+      'updatedb:post-update-list' => [UpdateHookListCommand::class, UpdateHooks::POST_UPDATE, []],
+      // The aliases are Helper's name for it.
+      'updatedb:post-update-reset' => [UpdateHookResetCommand::class, UpdateHooks::POST_UPDATE, ['module:post-update:reset', 'mpur']],
+      'deploy:hook-list' => [UpdateHookListCommand::class, UpdateHooks::DEPLOY, []],
+      'deploy:hook-reset' => [UpdateHookResetCommand::class, UpdateHooks::DEPLOY, []],
+    ];
+    foreach ($commands as $name => [$class, $type, $aliases]) {
+      $container->register('drush_helper.command.' . $name, $class)
+        ->setArguments([$name, $type, new Reference('service_container')])
+        ->addMethodCall('setAliases', [$aliases])
+        ->setPublic(TRUE)
+        ->addTag('console.command');
+    }
   }
 
 }
