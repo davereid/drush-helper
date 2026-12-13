@@ -52,10 +52,11 @@ Drush 15 has no `Drush` class or `drush_backend_batch_process()`, so these don't
 
 ## Development
 
-`tests/functional.sh` installs the package into a new Drupal project with SQLite and runs the commands. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions:
+`tests/functional.sh` installs the package into a new Drupal project with SQLite, then runs each group of commands' checks in `tests/checks`. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions, and `CHECKS` runs only the groups it names:
 
 ```shell
 DRUPAL_VERSION=10 DRUSH_VERSION=12 tests/functional.sh
+CHECKS=helpers tests/functional.sh
 ```
 
 Pull request titles must follow [Conventional Commits](https://www.conventionalcommits.org/), since release-please uses them for versions and the changelog. See [`AGENTS.md`](AGENTS.md) for the code and CI conventions.
