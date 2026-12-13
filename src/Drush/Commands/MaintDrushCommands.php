@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper\Drush\Commands;
 
+use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
 use DaveReid\DrushHelper\Sessions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -28,8 +29,8 @@ class MaintDrushCommands extends DrushCommands {
   public function enable(array $options = ['logout' => TRUE]): void {
     \Drupal::state()->set('system.maintenance_mode', TRUE);
     if ($options['logout']) {
-      $count = Sessions::create(\Drupal::getContainer())->logoutAll();
-      $this->io()->success(sprintf('The site is in maintenance mode, and all users are logged out: deleted %d sessions.', $count));
+      $result = Sessions::create(\Drupal::getContainer())->logoutAll(io: $this->io());
+      $this->io()->success(sprintf('The site is in maintenance mode, and all users are logged out: %s.', $result));
     }
     else {
       $this->io()->success('The site is in maintenance mode.');
@@ -53,12 +54,13 @@ class MaintDrushCommands extends DrushCommands {
    */
   #[CLI\Command(name: 'user:logout-all')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
-  public function logoutAll(): void {
+  #[CLI\Option(name: 'table', description: UserLogoutAllCommand::TABLE_HELP)]
+  public function logoutAll(array $options = ['table' => FALSE]): void {
     if (!$this->io()->confirm('Log every user out?')) {
       throw new UserAbortException();
     }
-    $count = Sessions::create(\Drupal::getContainer())->logoutAll();
-    $this->io()->success(sprintf('Logged out all users: deleted %d sessions.', $count));
+    $result = Sessions::create(\Drupal::getContainer())->logoutAll((bool) $options['table'], $this->io());
+    $this->io()->success(sprintf('Logged out all users: %s.', $result));
   }
 
 }

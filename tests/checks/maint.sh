@@ -35,4 +35,5 @@ for cmd in "${cmds[@]}"; do
   expect_maintenance 1
   "$php" maint:disable
   "$cmd" --no-interaction user:logout-all
+  "$cmd" --no-interaction user:logout-all --table
 done

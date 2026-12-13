@@ -46,8 +46,8 @@ final class MaintEnableCommand extends Command {
     $io = new SymfonyStyle($input, $output);
     $this->container->get('state')->set('system.maintenance_mode', TRUE);
     if ($input->getOption('logout')) {
-      $count = Sessions::create($this->container)->logoutAll();
-      $io->success(sprintf('The site is in maintenance mode, and all users are logged out: deleted %d sessions.', $count));
+      $result = Sessions::create($this->container)->logoutAll(io: $io);
+      $io->success(sprintf('The site is in maintenance mode, and all users are logged out: %s.', $result));
     }
     else {
       $io->success('The site is in maintenance mode.');

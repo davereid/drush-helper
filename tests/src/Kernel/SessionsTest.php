@@ -7,7 +7,9 @@ namespace DaveReid\DrushHelper\Tests\Kernel;
 use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\UserLogoutAllCommand;
 use DaveReid\DrushHelper\Sessions;
+use Drupal\Core\Session\UserSessionRepositoryInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\user\Entity\User;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
@@ -35,6 +37,10 @@ final class SessionsTest extends KernelTestBase {
   protected function setUp(): void {
     parent::setUp();
     $this->installSchema('dblog', ['watchdog']);
+    $this->installEntitySchema('user');
+    // The anonymous user, and one account: each gets a session.
+    User::create(['uid' => 0, 'name' => ''])->save();
+    User::create(['uid' => 5, 'name' => 'editor'])->save();
   }
 
   /**
@@ -42,15 +48,17 @@ final class SessionsTest extends KernelTestBase {
    */
   public function testLogoutAll(): void {
     // Core creates the sessions table when it first saves a session.
-    $this->assertStringContainsString('deleted 0 sessions', $this->runCommand(UserLogoutAllCommand::class)->getDisplay());
+    $this->assertSame(Command::SUCCESS, $this->runCommand(UserLogoutAllCommand::class)->getStatusCode());
 
     $this->createSessions();
     $tester = $this->runCommand(UserLogoutAllCommand::class, [], ['no']);
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertSame(2, $this->countSessions());
 
+    // Drupal 11.4 and later log out each account through the session repository.
     $tester = $this->runCommand(UserLogoutAllCommand::class);
-    $this->assertStringContainsString('Logged out all users: deleted 2 sessions.', $tester->getDisplay());
+    $expected = interface_exists(UserSessionRepositoryInterface::class) ? 'logged out 2 accounts' : 'deleted 2 sessions';
+    $this->assertStringContainsString("Logged out all users: $expected.", $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
     $log = $this->container->get('database')->select('watchdog', 'w')
       ->fields('w', ['type', 'message', 'variables'])
@@ -60,6 +68,40 @@ final class SessionsTest extends KernelTestBase {
       ->fetchObject();
     $this->assertSame('user', $log->type);
     $this->assertSame(['@count' => 2], unserialize($log->variables, ['allowed_classes' => FALSE]));
+
+    $this->createSessions();
+    $tester = $this->runCommand(UserLogoutAllCommand::class, ['--table' => TRUE]);
+    $this->assertStringContainsString('Logged out all users: deleted 2 sessions.', $tester->getDisplay());
+    $this->assertSame(0, $this->countSessions());
+  }
+
+  /**
+   * Tests that each account is logged out through the session repository.
+   */
+  public function testRepository(): void {
+    if (!interface_exists(UserSessionRepositoryInterface::class)) {
+      $this->markTestSkipped('Drupal 11.4 added the session repository.');
+    }
+    $repository = new class() implements UserSessionRepositoryInterface {
+
+      /**
+       * The user IDs logged out.
+       *
+       * @var list<int>
+       */
+      public array $uids = [];
+
+      /**
+       * {@inheritdoc}
+       */
+      public function deleteAll(int $uid): void {
+        $this->uids[] = $uid;
+      }
+
+    };
+    $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $repository);
+    $this->assertSame('logged out 2 accounts', $sessions->logoutAll());
+    $this->assertSame([0, 5], $repository->uids);
   }
 
   /**
@@ -74,7 +116,7 @@ final class SessionsTest extends KernelTestBase {
     $this->container->get('state')->set('system.maintenance_mode', FALSE);
     $tester = $this->runCommand(MaintEnableCommand::class);
     $this->assertTrue($this->container->get('state')->get('system.maintenance_mode'));
-    $this->assertStringContainsString('deleted 2', $tester->getDisplay());
+    $this->assertStringContainsString('all users are logged out', $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
   }
 
@@ -85,6 +127,7 @@ final class SessionsTest extends KernelTestBase {
     $handler = $this->container->get('session_handler.storage');
     $handler->write('drush_helper_test_1', 'data');
     $handler->write('drush_helper_test_2', 'data');
+    $this->container->get('database')->update('sessions')->fields(['uid' => 5])->condition('sid', $this->container->get('database')->select('sessions', 's')->fields('s', ['sid'])->range(0, 1)->execute()->fetchField())->execute();
     $this->assertSame(2, $this->countSessions());
   }
 

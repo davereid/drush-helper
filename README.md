@@ -87,11 +87,11 @@ drush search:reset node_search --clear
 
 - `maint:enable` puts the site into maintenance mode, then logs every user out, so nobody keeps editing while it's down. `--no-logout` leaves them logged in.
 - `maint:disable` takes the site out of maintenance mode.
-- `user:logout-all` logs every user out, after asking.
+- `user:logout-all` logs every user out, after asking. `--table` deletes every row of the `sessions` table in one query instead, which is faster on sites with many accounts.
 
 Drush 15 has its own `maint:enable` and `maint:disable` on `dr`: this package replaces its `maint:enable` to add the logout. For Drush 12 to 14, it adds both commands, with the names Drush 15 uses; Drush's own `maint:set` still works.
 
-Logging users out deletes every row of the `sessions` table and records a notice in the `user` log. Sites that keep sessions somewhere else, such as Redis, aren't covered.
+Logging users out records a notice in the `user` log. On Drupal 11.4 and later, it logs out each account through core's session repository (`UserSessionRepositoryInterface`), so a module that stores sessions elsewhere is covered if it replaces that service. Before 11.4, and with `--table`, it deletes every row of the `sessions` table.
 
 ```shell
 drush maint:enable
