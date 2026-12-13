@@ -281,7 +281,11 @@ final class SchemaVersions {
    *   The numbers.
    */
   private function getAvailable(string $module): array {
-    $this->moduleHandler->loadInclude($module, 'install');
+    // Core scans for update functions once, on the first call, for every
+    // module, so every module's install file has to be loaded before it.
+    foreach (array_keys($this->moduleHandler->getModuleList()) as $name) {
+      $this->moduleHandler->loadInclude($name, 'install');
+    }
     return $this->registry->getAvailableUpdates($module);
   }
 

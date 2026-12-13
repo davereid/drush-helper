@@ -25,7 +25,8 @@ for cmd in "${cmds[@]}"; do
   expect "$("$cmd" updatedb:schema-get drush_helper_hooks)" 8003
   "$cmd" --no-interaction updatedb:schema-set drush_helper_hooks current-1
   expect "$("$cmd" msvg drush_helper_hooks)" 8002
-  if ! "$cmd" --no-interaction updatedb:schema-list drush_helper_hooks | grep -Eq 'drush_helper_hooks +8002 +8003 +8001 +pending'; then
+  # Lists every module: core only finds updates in install files loaded before its first lookup.
+  if ! "$cmd" --no-interaction updatedb:schema-list | grep -Eq 'drush_helper_hooks +8002 +8003 +8001 +pending'; then
     echo "FAIL: updatedb:schema-list doesn't show drush_helper_hooks's pending update." >&2
     exit 1
   fi
