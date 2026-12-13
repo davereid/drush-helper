@@ -24,7 +24,10 @@ function drush_helper_search_install(): void {
       SearchPage::create(['id' => $id, 'label' => $label, 'path' => $id, 'plugin' => 'node_search'])->save();
     }
   }
-  NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
+  // The Standard profile has this type, and the Minimal one doesn't.
+  if (!NodeType::load('page')) {
+    NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
+  }
   foreach (range(1, 5) as $i) {
     Node::create(['type' => 'page', 'title' => "Page $i"])->save();
   }

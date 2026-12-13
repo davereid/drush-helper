@@ -88,13 +88,12 @@ To try the commands on a local site, [DDEV](https://ddev.com) with [ddev-drupal-
 
 ```shell
 ddev start
-ddev poser
-ddev drush site:install --yes standard
-ddev drush updatedb:post-update-list
-ddev exec vendor/bin/dr drupal:installed
+ddev test-site
+ddev drush deploy:hook-list
+ddev exec vendor/bin/dr search:status
 ```
 
-`ddev core-version ^10` switches to another Drupal major.
+`ddev test-site [drupal major] [drush major]` (defaults: 11 and 13) installs those versions and a new Standard site, then enables the test fixtures: a module and a theme with post-update and deploy hooks, and five nodes on two search pages to index. For example, `ddev test-site 12 14` builds Drupal 12 with Drush 14. Drupal 12 needs PHP 8.5: add `php_version: "8.5"` to `.ddev/config.local.yaml` and run `ddev restart` first.
 
 `tests/functional.sh` installs the package into a new Drupal project with SQLite, then runs each group of commands' checks in `tests/checks`. `DRUPAL_VERSION` and `DRUSH_VERSION` choose the versions, and `CHECKS` runs only the groups it names:
 
