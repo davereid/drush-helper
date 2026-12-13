@@ -54,6 +54,10 @@ final class SchemaDeleteCommand extends Command {
     $io = new SymfonyStyle($input, $output);
     $schema = SchemaVersions::create($this->container);
     $modules = $schema->getModulesToDelete($io, $input->isInteractive(), $input->getArgument('module'));
+    if (!$modules) {
+      $io->success('No removed modules have schema versions.');
+      return self::SUCCESS;
+    }
     $list = $schema->describe(...$modules);
     if (!$io->confirm(sprintf('Delete the schema versions of %s?', $list))) {
       return self::FAILURE;

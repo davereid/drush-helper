@@ -103,6 +103,10 @@ class SchemaDrushCommands extends DrushCommands {
   public function delete(?string $module = NULL): void {
     $schema = $this->schema();
     $modules = $schema->getModulesToDelete($this->io(), $this->input()->isInteractive(), $module);
+    if (!$modules) {
+      $this->io()->success('No removed modules have schema versions.');
+      return;
+    }
     $list = $schema->describe(...$modules);
     if (!$this->io()->confirm(sprintf('Delete the schema versions of %s?', $list))) {
       throw new UserAbortException();

@@ -190,14 +190,13 @@ final class SchemaVersions {
   /**
    * Gets the module named, or asks which removed modules' schemas to delete.
    *
+   * Without a module or a way to ask, it gets every removed module.
+   *
    * @return string[]
-   *   The modules.
+   *   The modules, which is empty if no removed modules have schema versions.
    *
    * @throws \InvalidArgumentException
-   *   If no module is named and the command can't ask, or the one named has
-   *   no schema version.
-   * @throws \RuntimeException
-   *   If no removed modules have schema versions.
+   *   If the module named has no schema version.
    */
   public function getModulesToDelete(SymfonyStyle $io, bool $interactive, ?string $module): array {
     if ($module !== NULL) {
@@ -209,13 +208,10 @@ final class SchemaVersions {
       }
       return [$module];
     }
-    if (!$interactive) {
-      throw new \InvalidArgumentException('Give the module.');
-    }
-
     $removed = array_column(array_filter($this->getList(), fn (array $row): bool => $row['status'] === 'removed'), 'module');
-    if (!$removed) {
-      throw new \RuntimeException('No removed modules have schema versions.');
+    // Without a way to ask, all of them, as Helper's cleanup command did.
+    if (!$removed || !$interactive) {
+      return $removed;
     }
     // Keyed by module, since choice() returns the selected keys.
     $selected = (array) $io->choice('Choose the removed modules whose schema versions to delete', ['all' => 'All'] + array_combine($removed, $removed), NULL, TRUE);

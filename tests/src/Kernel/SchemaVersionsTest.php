@@ -171,7 +171,7 @@ final class SchemaVersionsTest extends KernelTestBase {
   }
 
   /**
-   * Tests choosing removed modules' versions to delete, with "All".
+   * Tests deleting removed modules' versions: chosen, "All", or without asking.
    */
   public function testDeleteChoice(): void {
     $this->registry()->setInstalledVersion('also_gone', 8000);
@@ -189,8 +189,18 @@ final class SchemaVersionsTest extends KernelTestBase {
     ], $this->getLogs());
     $this->assertSame([], array_diff_key($this->registry()->getAllInstalledVersions(), $this->container->get('module_handler')->getModuleList()));
 
-    $this->expectExceptionMessage('No removed modules have schema versions.');
-    $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+    $tester = $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+    $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+    $this->assertStringContainsString('No removed modules have schema versions.', $tester->getDisplay());
+
+    // Without a way to ask, it deletes them all, as Helper's cleanup did.
+    $this->registry()->setInstalledVersion('also_gone', 8000);
+    $this->registry()->setInstalledVersion('gone', 9001);
+    $this->assertSame(Command::SUCCESS, $this->runCommand(SchemaDeleteCommand::class)->getStatusCode());
+    $this->assertSame([
+      'Deleted the schema version of also_gone, which was 8000.',
+      'Deleted the schema version of gone, which was 9001.',
+    ], $this->getLogs());
   }
 
   /**
