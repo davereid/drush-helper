@@ -164,7 +164,7 @@ final class SchemaVersions {
   public function set(string $module, int $version): void {
     $old = $this->registry->getInstalledVersion($module);
     $this->registry->setInstalledVersion($module, $version);
-    $this->logger->notice('Set the schema version of @module from @old to @new.', [
+    $this->logger->info('Set the schema version of @module from @old to @new.', [
       '@module' => $module,
       '@old' => $old,
       '@new' => $version,
@@ -209,7 +209,7 @@ final class SchemaVersions {
     foreach ($modules as $module) {
       $old = $this->registry->getInstalledVersion($module);
       $this->registry->deleteInstalledVersion($module);
-      $this->logger->notice('Deleted the schema version of @module, which was @old.', [
+      $this->logger->info('Deleted the schema version of @module, which was @old.', [
         '@module' => $module,
         '@old' => $old,
       ]);

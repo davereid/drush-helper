@@ -151,10 +151,13 @@ final class SearchPages {
    * @param int $limit
    *   Index at least this many items, or 0 for all of them.
    *
+   * @return string
+   *   The result, for the command to report.
+   *
    * @throws \RuntimeException
    *   When indexing makes no progress.
    */
-  public function index(SymfonyStyle $io, string $id, SearchPageInterface $page, int $limit): void {
+  public function index(SymfonyStyle $io, string $id, SearchPageInterface $page, int $limit): string {
     $plugin = self::plugin($page);
     $indexed = 0;
     $remaining = (int) $plugin->indexStatus()['remaining'];
@@ -175,21 +178,22 @@ final class SearchPages {
     }
     $progress->finish();
     $io->newLine();
-    $io->success(sprintf('Indexed %d %s items, %d items remaining.', $indexed, $id, $remaining));
+    return sprintf('Indexed %d %s items, %d items remaining.', $indexed, $id, $remaining);
   }
 
   /**
    * Marks a page for reindexing, or empties its index.
+   *
+   * @return string
+   *   The result, for the command to report.
    */
-  public function reset(SymfonyStyle $io, string $id, SearchPageInterface $page, bool $clear): void {
+  public function reset(string $id, SearchPageInterface $page, bool $clear): string {
     if ($clear) {
       self::plugin($page)->indexClear();
-      $io->success(sprintf('Cleared the search index of %s.', $id));
+      return sprintf('Cleared the search index of %s.', $id);
     }
-    else {
-      self::plugin($page)->markForReindex();
-      $io->success(sprintf('Marked %s for reindexing.', $id));
-    }
+    self::plugin($page)->markForReindex();
+    return sprintf('Marked %s for reindexing.', $id);
   }
 
   /**

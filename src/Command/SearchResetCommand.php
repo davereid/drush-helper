@@ -55,7 +55,7 @@ final class SearchResetCommand extends Command {
       return self::FAILURE;
     }
     foreach ($pages as $id => $page) {
-      $search->reset($io, $id, $page, $clear);
+      $io->success($search->reset($id, $page, $clear));
     }
     return self::SUCCESS;
   }
