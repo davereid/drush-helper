@@ -91,7 +91,7 @@ drush search:reset node_search --clear
 
 Drush 15 has its own `maint:enable` and `maint:disable` on `dr`: this package replaces its `maint:enable` to add the logout. For Drush 12 to 14, it adds both commands, with the names Drush 15 uses; Drush's own `maint:set` still works.
 
-Logging users out records an info entry in the `user` log, as core does when someone logs out, so Drush only shows it with `-v`. On Drupal 11.4 and later, it logs out each account through core's session repository (`UserSessionRepositoryInterface`), so a module that stores sessions elsewhere is covered if it replaces that service. Before 11.4, and with `--table`, it deletes every row of the `sessions` table. If logging out each account fails, such as when new code is deployed before `updatedb` runs, it logs a warning and deletes every row of the `sessions` table instead.
+Logging users out records an info entry in the `user` log, as core does when someone logs out, so Drush only shows it with `-v`. On Drupal 11.4 and later, it logs out each account through core's session repository (`UserSessionRepositoryInterface`), so a module that stores sessions elsewhere is covered if it replaces that service. With core's own repository, which keeps sessions in the `sessions` table, only accounts that have a session are logged out, and `user:logout` says which of the users you named had none. Before 11.4, and with `--table`, it deletes every row of the `sessions` table. If logging out each account fails, such as when new code is deployed before `updatedb` runs, it logs a warning and deletes every row of the `sessions` table instead.
 
 ```shell
 drush maint:enable

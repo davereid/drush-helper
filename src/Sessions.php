@@ -6,6 +6,7 @@ namespace DaveReid\DrushHelper;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Session\UserSessionRepository;
 use Drupal\Core\Session\UserSessionRepositoryInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Style\StyleInterface;
@@ -107,8 +108,9 @@ final class Sessions {
    *   TRUE to delete their rows of the sessions table in one query, even when
    *   the session repository is available.
    *
-   * @return string[]
-   *   The names of the users logged out, keyed by user ID.
+   * @return bool[]
+   *   Keyed by user name: TRUE for each user logged out, FALSE for each that
+   *   had no session to log out.
    *
    * @throws \InvalidArgumentException
    *   When no user is given, or one of them doesn't exist.
@@ -139,20 +141,58 @@ final class Sessions {
     if (!$accounts) {
       throw new \InvalidArgumentException('Give the user names, --uid, or --mail of the users to log out, or --all.');
     }
-    if ($table || !$this->repository) {
-      if ($this->database->schema()->tableExists('sessions')) {
-        $this->database->delete('sessions')->condition('uid', array_keys($accounts), 'IN')->execute();
+    $withSessions = $this->getSessionUids($table, array_keys($accounts));
+    $results = [];
+    $uids = [];
+    foreach ($accounts as $uid => $name) {
+      $results[$name] = $withSessions === NULL || in_array($uid, $withSessions, TRUE);
+      if ($results[$name]) {
+        $uids[] = $uid;
       }
     }
+    if (!$uids) {
+      return $results;
+    }
+    if ($table || !$this->repository) {
+      $this->database->delete('sessions')->condition('uid', $uids, 'IN')->execute();
+    }
     else {
-      foreach (array_keys($accounts) as $uid) {
+      foreach ($uids as $uid) {
         $this->repository->deleteAll($uid);
       }
     }
-    foreach ($accounts as $name) {
-      $this->logger->info('Logged out @name.', ['@name' => $name]);
+    foreach ($uids as $uid) {
+      $this->logger->info('Logged out @name.', ['@name' => $accounts[$uid]]);
     }
-    return $accounts;
+    return $results;
+  }
+
+  /**
+   * Gets the IDs of users with sessions, when the sessions table holds them.
+   *
+   * @param bool $table
+   *   TRUE when the sessions table will be used even if a module replaced
+   *   core's session repository.
+   * @param int[]|null $only
+   *   Only check these user IDs, or NULL for all users.
+   *
+   * @return int[]|null
+   *   The user IDs, or NULL when a module replaced core's session repository,
+   *   so sessions may be stored somewhere else.
+   */
+  private function getSessionUids(bool $table, ?array $only = NULL): ?array {
+    if (!$table && $this->repository && !$this->repository instanceof UserSessionRepository) {
+      return NULL;
+    }
+    // Core's session handler creates the table when it first saves a session.
+    if (!$this->database->schema()->tableExists('sessions')) {
+      return [];
+    }
+    $query = $this->database->select('sessions', 's')->fields('s', ['uid'])->distinct()->orderBy('uid');
+    if ($only !== NULL) {
+      $query->condition('uid', $only, 'IN');
+    }
+    return array_map('intval', $query->execute()->fetchCol());
   }
 
   /**
@@ -169,6 +209,19 @@ final class Sessions {
    * Logs out each user through the session repository, and logs it.
    */
   private function logoutEach(UserSessionRepositoryInterface $repository, ?StyleInterface $io): string {
+    // Only users with sessions, when the sessions table holds them all.
+    $uids = $this->getSessionUids(FALSE);
+    if ($uids !== NULL) {
+      $io?->progressStart(count($uids));
+      foreach ($uids as $uid) {
+        $repository->deleteAll($uid);
+        $io?->progressAdvance();
+      }
+      $io?->progressFinish();
+      $this->logger->info('Logged out all users: logged out @count accounts.', ['@count' => count($uids)]);
+      return sprintf('logged out %d accounts', count($uids));
+    }
+
     $storage = $this->entityTypeManager->getStorage('user');
     $query = fn () => $storage->getQuery()->accessCheck(FALSE);
     $io?->progressStart((int) $query()->count()->execute());

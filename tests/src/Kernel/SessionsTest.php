@@ -51,6 +51,9 @@ final class SessionsTest extends KernelTestBase {
     // The anonymous user, and one account: each gets a session.
     User::create(['uid' => 0, 'name' => ''])->save();
     User::create(['uid' => 5, 'name' => 'editor', 'mail' => 'editor@example.com'])->save();
+    // An account with no session, which is skipped when the sessions table
+    // holds every session.
+    User::create(['uid' => 6, 'name' => 'writer'])->save();
   }
 
   /**
@@ -66,8 +69,8 @@ final class SessionsTest extends KernelTestBase {
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertSame(2, $this->countSessions());
 
-    // Drupal 11.4 and later log out each account through the session
-    // repository.
+    // Drupal 11.4 and later log out each account with a session through the
+    // session repository: not writer, who has none.
     $tester = $this->runCommand(UserLogoutCommand::class, ['--all' => TRUE]);
     $expected = interface_exists(UserSessionRepositoryInterface::class) ? 'logged out 2 accounts' : 'deleted 2 sessions';
     $this->assertStringContainsString("Logged out all users: $expected.", $tester->getDisplay());
@@ -99,6 +102,16 @@ final class SessionsTest extends KernelTestBase {
       $this->assertSame(1, $this->countSessions());
       $this->assertSame(['Logged out editor.'], $this->getLogs());
     }
+
+    // An account with no session is reported, not logged out.
+    $this->createSessions();
+    $tester = $this->runCommand(UserLogoutCommand::class, ['names' => 'editor,writer']);
+    $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+    $display = preg_replace('/\s+/', ' ', $tester->getDisplay());
+    $this->assertStringContainsString('Logged out user: editor', $display);
+    $this->assertStringContainsString('writer had no session.', $display);
+    $this->assertSame(1, $this->countSessions());
+    $this->assertSame(['Logged out editor.'], $this->getLogs());
 
     $this->createSessions();
     $errors = [
@@ -140,9 +153,11 @@ final class SessionsTest extends KernelTestBase {
 
     };
     $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $repository);
-    $this->assertSame('logged out 2 accounts', $sessions->logoutAll());
-    $this->assertSame([0, 5], $repository->uids);
-    $this->assertSame(['Logged out all users: logged out 2 accounts.'], $this->getLogs());
+    // A replaced repository can't say who has sessions, so every account is
+    // logged out.
+    $this->assertSame('logged out 3 accounts', $sessions->logoutAll());
+    $this->assertSame([0, 5, 6], $repository->uids);
+    $this->assertSame(['Logged out all users: logged out 3 accounts.'], $this->getLogs());
 
     // When logging out each user fails, it empties the sessions table instead.
     $failing = new class() implements UserSessionRepositoryInterface {

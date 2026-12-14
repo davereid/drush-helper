@@ -70,8 +70,8 @@ final class UserLogoutCommand extends Command {
     try {
       Sessions::checkOptions($all, $names, $uids, $mails);
       if (!$all) {
-        foreach ($sessions->logout($names, $uids, $mails, $table) as $name) {
-          $io->success(sprintf('Logged out user: %s', $name));
+        foreach ($sessions->logout($names, $uids, $mails, $table) as $name => $hadSession) {
+          $hadSession ? $io->success(sprintf('Logged out user: %s', $name)) : $io->note(sprintf('%s had no session.', $name));
         }
         return self::SUCCESS;
       }
