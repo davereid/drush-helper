@@ -4,7 +4,7 @@ Helpful Drush commands for Drupal sites. It's a Composer package of type `drupal
 
 ## Requirements
 
-- Drush 12, 13, 14, or 15:
+- Drush 12, 13, 14, or 15, or Drupal core's `dr` (Drupal 11.4 and later) without Drush. This package doesn't install Drush, and Composer refuses older or newer Drush versions:
   - Drush 14 won't be released, so it needs its `14.x-dev` branch and `"minimum-stability": "dev"` in your project's `composer.json`.
   - Drush 15 has no `drush` command: run the commands with Drupal core's `dr` (Drupal 11.4 and later) instead, e.g. `vendor/bin/dr drupal:installed`.
 - Drupal 10, 11, or 12, as supported by your Drush version
