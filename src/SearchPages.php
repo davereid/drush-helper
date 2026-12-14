@@ -161,6 +161,9 @@ final class SearchPages {
     $plugin = self::plugin($page);
     $indexed = 0;
     $remaining = (int) $plugin->indexStatus()['remaining'];
+    if (!$remaining) {
+      return sprintf('Indexed 0 %s items, 0 items remaining.', $id);
+    }
     // ProgressBar raises its maximum when a batch goes past the limit.
     $progress = $io->createProgressBar($limit ? min($remaining, $limit) : $remaining);
     $progress->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%');

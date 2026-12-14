@@ -231,6 +231,8 @@ final class Sessions {
     // Only users with sessions, when the sessions table holds them all.
     $uids = $this->getSessionUids(FALSE);
     if ($uids !== NULL) {
+      // No progress bar when nobody has a session.
+      $io = $uids ? $io : NULL;
       $io?->progressStart(count($uids));
       foreach ($uids as $uid) {
         $repository->deleteAll($uid);
