@@ -2,7 +2,7 @@
 # Schema version commands, with the hooks test module's update hooks. Kernel tests cover the prompts.
 cp -R "$repo/tests/modules/drush_helper_hooks" "$dir/web/modules/"
 cmds=()
-if [ "$drush_version" -lt 15 ]; then
+if $has_drush; then
   cmds+=("$drush")
   "$drush" --yes pm:install drush_helper_hooks
 else

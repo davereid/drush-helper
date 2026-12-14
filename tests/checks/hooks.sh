@@ -2,8 +2,8 @@
 # Post-update and deploy hook commands, with a module and a theme that have hooks.
 cp -R "$repo/tests/modules/drush_helper_hooks" "$dir/web/modules/"
 cp -R "$repo/tests/themes/drush_helper_hooks_theme" "$dir/web/themes/"
-# Runs Drush's own updatedb and deploy:hook.
-if [ "$drush_version" -lt 15 ]; then
+# Runs Drush's own updatedb and deploy:hook, which there are none of without Drush.
+if $has_drush; then
   run=("$drush" --yes)
   "${run[@]}" pm:install drush_helper_hooks
   "${run[@]}" theme:install drush_helper_hooks_theme
@@ -26,10 +26,15 @@ expect_row() {
 # Usage: check_hooks <command> <option that skips confirmations>
 check_hooks() {
   local cmd=$1 yes=$2
-  "${run[@]}" deploy:hook
-  expect_row "$("$cmd" deploy:hook-list)" drush_helper_hooks first "done"
-  "$cmd" deploy:hook-reset "$yes" drush_helper_hooks first
-  expect_row "$("$cmd" deploy:hook-list)" drush_helper_hooks first pending
+  if [ "$drush_version" = none ]; then
+    # Without Drush, nothing runs deploy hooks.
+    expect_row "$("$cmd" deploy:hook-list)" drush_helper_hooks first pending
+  else
+    "${run[@]}" deploy:hook
+    expect_row "$("$cmd" deploy:hook-list)" drush_helper_hooks first "done"
+    "$cmd" deploy:hook-reset "$yes" drush_helper_hooks first
+    expect_row "$("$cmd" deploy:hook-list)" drush_helper_hooks first pending
+  fi
 
   # Installing a module or theme records its post-update hooks without running them.
   local out
@@ -38,10 +43,12 @@ check_hooks() {
   expect_row "$out" drush_helper_hooks gone removed
   "$cmd" updatedb:post-update-reset "$yes" drush_helper_hooks_theme first
   expect_row "$("$cmd" updatedb:post-update-list)" drush_helper_hooks_theme first pending
-  "${run[@]}" updatedb
+  if [ "$drush_version" != none ]; then
+    "${run[@]}" updatedb
+  fi
 }
 
-if [ "$drush_version" -lt 15 ]; then
+if $has_drush; then
   check_hooks "$drush" --yes
 fi
 if [ -x "$dr" ]; then

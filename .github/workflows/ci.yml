@@ -56,6 +56,13 @@ jobs:
           - drupal: 11
             drush: 15
             php: '8.6'
+          # No Drush, for sites that only use core's dr (Drupal 11.4 and later).
+          - drupal: 11
+            drush: none
+            php: '8.3'
+          - drupal: 12
+            drush: none
+            php: '8.6'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
