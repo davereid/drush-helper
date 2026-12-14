@@ -93,6 +93,12 @@ Drush 15 has its own `maint:enable` and `maint:disable` on `dr`: this package re
 
 Logging users out records an info entry in the `user` log, as core does when someone logs out, so Drush only shows it with `-v`. On Drupal 11.4 and later, it logs out each account through core's session repository (`UserSessionRepositoryInterface`), so a module that stores sessions elsewhere is covered if it replaces that service. With core's own repository, which keeps sessions in the `sessions` table, only accounts that have a session are logged out, and `user:logout` says which of the users you named had none. Before 11.4, and with `--table`, it deletes every row of the `sessions` table. If logging out each account fails, such as when new code is deployed before `updatedb` runs, it logs a warning and deletes every row of the `sessions` table instead. When a module has replaced core's repository, it fails instead, since that table may not hold the sessions.
 
+Both commands fail on a site that isn't installed yet. In a deploy script that may run before Drupal is installed, check first with `drupal:installed`:
+
+```shell
+drush drupal:installed && drush maint:enable
+```
+
 ```shell
 drush maint:enable
 drush maint:disable
