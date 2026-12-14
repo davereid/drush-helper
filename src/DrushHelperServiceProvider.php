@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use DaveReid\DrushHelper\Command\DrupalInstalledCommand;
+use DaveReid\DrushHelper\Command\MaintDisableCommand;
 use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\SchemaDeleteCommand;
 use DaveReid\DrushHelper\Command\SchemaGetCommand;
@@ -92,9 +93,17 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface, Serv
    * {@inheritdoc}
    *
    * Runs after every provider's register(), so maint:enable can take the place
-   * of Drush 15's, or core's once it has one, and add --no-logout.
+   * of Drush 15's, or core's once it has one, and add --no-logout, and
+   * maint:disable is only added when neither of them has one.
    */
   public function alter(ContainerBuilder $container): void {
+    if (!$container->hasDefinition('Drupal\system\Command\MaintDisableCommand') && !$container->hasDefinition('Drush\Doctor\Commands\maint\MaintDisableCommand')) {
+      $container->register(MaintDisableCommand::class, MaintDisableCommand::class)
+        ->setArguments([new Reference('service_container')])
+        ->setPublic(TRUE)
+        ->addTag('console.command');
+    }
+
     $definition = (new Definition(MaintEnableCommand::class, [new Reference('service_container')]))
       ->setPublic(TRUE)
       ->addTag('console.command');
