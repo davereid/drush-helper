@@ -76,6 +76,10 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
     $limit = SearchPages::parseLimit($options['limit']);
     $search = SearchPages::create(\Drupal::getContainer());
     $pages = $search->choosePages($this->io(), $this->input()->isInteractive(), $pageId, (bool) $options['all']);
+    if ($this->getConfig()->simulate()) {
+      $this->success(sprintf('Would index %s.', implode(', ', array_keys($pages))));
+      return;
+    }
 
     if (count($pages) > 1) {
       $self = $this->siteAliasManager()->getSelf();
@@ -120,6 +124,10 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
     $ids = implode(', ', array_keys($pages));
     if (!$this->io()->confirm($options['clear'] ? sprintf('Empty the search index of %s?', $ids) : sprintf('Mark %s for reindexing?', $ids))) {
       throw new UserAbortException();
+    }
+    if ($this->getConfig()->simulate()) {
+      $this->success(sprintf($options['clear'] ? 'Would empty the search index of %s.' : 'Would mark %s for reindexing.', $ids));
+      return;
     }
     foreach ($pages as $id => $page) {
       $this->success($search->reset($id, $page, (bool) $options['clear']));

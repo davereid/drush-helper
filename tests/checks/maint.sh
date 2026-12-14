@@ -26,6 +26,12 @@ expect_maintenance() {
   fi
 }
 
+# Drush's --simulate changes nothing.
+if $has_drush; then
+  "$drush" maint:enable --simulate
+  expect_maintenance 0
+fi
+
 for cmd in "${cmds[@]}"; do
   if ! "$cmd" help maint:enable | grep -q -- '--no-logout'; then
     echo "FAIL: $cmd maint:enable has no --no-logout option." >&2

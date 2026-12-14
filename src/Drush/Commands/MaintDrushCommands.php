@@ -34,6 +34,10 @@ class MaintDrushCommands extends DrushCommands {
   #[CLI\Option(name: 'logout', description: 'Log every user out. Use --no-logout to keep them logged in.')]
   #[CLI\Usage(name: 'drush maint:enable --no-logout', description: 'Puts the site into maintenance mode, and leaves users logged in.')]
   public function enable(array $options = ['logout' => TRUE]): void {
+    if ($this->getConfig()->simulate()) {
+      $this->success($options['logout'] ? 'Would put the site into maintenance mode, and log every user out.' : 'Would put the site into maintenance mode.');
+      return;
+    }
     \Drupal::state()->set('system.maintenance_mode', TRUE);
     if ($options['logout']) {
       $result = Sessions::create(\Drupal::getContainer())->logoutAll(io: $this->io());
@@ -50,6 +54,10 @@ class MaintDrushCommands extends DrushCommands {
   #[CLI\Command(name: 'maint:disable')]
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
   public function disable(): void {
+    if ($this->getConfig()->simulate()) {
+      $this->success('Would take the site out of maintenance mode.');
+      return;
+    }
     \Drupal::state()->set('system.maintenance_mode', FALSE);
     $this->success('The site is out of maintenance mode.');
   }

@@ -85,7 +85,8 @@ final class Sessions {
     try {
       return $this->logoutEach($this->repository, $io);
     }
-    catch (\Exception $e) {
+    // Code deployed before updatedb can also fail with an \Error.
+    catch (\Throwable $e) {
       $io?->progressFinish();
       if ($this->isRepositoryReplaced()) {
         throw new \RuntimeException(sprintf('Could not log out each user, and %s replaced core\'s session repository, so the sessions table may not hold their sessions: %s', get_class($this->repository), $e->getMessage()), 0, $e);
@@ -162,9 +163,13 @@ final class Sessions {
     ];
     foreach ($lookups as $property => $values) {
       foreach (array_filter(array_map('trim', explode(',', $values)), fn (string $value) => $value !== '') as $value) {
-        $matches = $storage->loadByProperties([$property => $value]);
+        // Other databases than SQLite reject non-numeric IDs.
+        $matches = $property === 'uid' && filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === FALSE
+          ? []
+          : $storage->loadByProperties([$property => $value]);
         if ($account = reset($matches)) {
-          $accounts[(int) $account->id()] = $account->getAccountName();
+          // User 0 has no name, and holds anonymous visitors' sessions.
+          $accounts[(int) $account->id()] = $account->isAnonymous() ? 'anonymous users' : $account->getAccountName();
         }
         else {
           $missing[] = $value;

@@ -171,13 +171,20 @@ final class SearchPages {
     $progress = $io->createProgressBar($limit ? min($remaining, $limit) : $remaining);
     $progress->setFormat(' %current%/%max% [%bar%] %percent:3s%% %elapsed:6s%');
     $progress->start();
+    $stalled = 0;
     while ($remaining > 0 && (!$limit || $indexed < $limit)) {
       $plugin->updateIndex();
       $left = (int) $plugin->indexStatus()['remaining'];
-      // Guard against plugins that leave items they can't index.
+      // Guard against plugins that leave items they can't index. Content added
+      // while indexing can hide one batch's progress, so allow a few.
       if ($left >= $remaining) {
-        throw new \RuntimeException(sprintf('Indexing %s made no progress with %d items remaining.', $id, $left));
+        if (++$stalled === 3) {
+          throw new \RuntimeException(sprintf('Indexing %s made no progress with %d items remaining.', $id, $left));
+        }
+        $remaining = $left;
+        continue;
       }
+      $stalled = 0;
       $indexed += $remaining - $left;
       $remaining = $left;
       $progress->setProgress($indexed);

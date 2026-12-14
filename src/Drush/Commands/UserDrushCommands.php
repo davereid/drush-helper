@@ -55,9 +55,18 @@ class UserDrushCommands extends DrushCommands {
     $sessions = Sessions::create(\Drupal::getContainer());
     $all = (bool) $options['all'];
     $sessions->checkOptions($all, (bool) $options['table'], $names, (string) $options['uid'], (string) $options['mail']);
+    if ($this->getConfig()->simulate()) {
+      $this->success($all ? 'Would log every user out.' : 'Would log out the users given.');
+      return;
+    }
     if (!$all) {
       foreach ($sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table']) as $name => $hadSession) {
-        $hadSession ? $this->success(sprintf('Logged out user: %s', $name)) : $this->notice(sprintf('%s had no session.', $name));
+        if ($hadSession) {
+          $this->success(sprintf('Logged out user: %s', $name));
+        }
+        else {
+          $this->notice(sprintf('%s had no session.', $name));
+        }
       }
       return;
     }
