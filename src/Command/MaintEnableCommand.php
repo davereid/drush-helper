@@ -18,6 +18,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * DrushHelperServiceProvider puts it in place of Drush 15's maint:enable, or
  * core's once it has one, to add --no-logout.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'maint:enable', description: 'Puts the site into maintenance mode, and logs every user out.')]
 final class MaintEnableCommand extends Command {

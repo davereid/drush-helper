@@ -15,6 +15,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Lists modules' schema versions, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'updatedb:schema-list', description: 'Lists modules\' schema versions, newest and last removed updates, and the schema versions of removed modules.')]
 final class SchemaListCommand extends Command {

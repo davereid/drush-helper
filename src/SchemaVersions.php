@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * The schema version is the last hook_update_N() a module ran, so updatedb
  * runs the higher ones.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class SchemaVersions {
 

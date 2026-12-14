@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper\Tests\Kernel;
 
+use DaveReid\DrushHelper\Command\MaintDisableCommand;
 use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\Sessions;
@@ -20,10 +21,11 @@ use Symfony\Component\Console\Tester\CommandTester;
 use Symfony\Component\ErrorHandler\BufferingLogger;
 
 /**
- * Tests logging every user out, and maint:enable, for core's dr command.
+ * Tests logging users out, maint:enable, and maint:disable, for core's dr.
  */
 #[CoversClass(Sessions::class)]
 #[CoversClass(UserLogoutCommand::class)]
+#[CoversClass(MaintDisableCommand::class)]
 #[CoversClass(MaintEnableCommand::class)]
 #[Group('drush_helper')]
 #[RunTestsInSeparateProcesses]
@@ -218,6 +220,8 @@ final class SessionsTest extends KernelTestBase {
 
   /**
    * Tests that maint:enable logs everyone out unless given --no-logout.
+   *
+   * Then maint:disable, which sites without Drush get.
    */
   public function testMaintEnable(): void {
     $this->createSessions();
@@ -231,6 +235,10 @@ final class SessionsTest extends KernelTestBase {
     $this->assertStringContainsString('all users are logged out', $tester->getDisplay());
     $this->assertSame(0, $this->countSessions());
     $this->assertCount(1, $this->getLogs());
+
+    $tester = $this->runCommand(MaintDisableCommand::class);
+    $this->assertFalse($this->container->get('state')->get('system.maintenance_mode'));
+    $this->assertStringContainsString('The site is out of maintenance mode.', $tester->getDisplay());
   }
 
   /**
@@ -267,7 +275,7 @@ final class SessionsTest extends KernelTestBase {
   /**
    * Runs a command, interactively when there are answers to give.
    *
-   * @param class-string<\DaveReid\DrushHelper\Command\UserLogoutCommand|\DaveReid\DrushHelper\Command\MaintEnableCommand> $class
+   * @param class-string<\DaveReid\DrushHelper\Command\UserLogoutCommand|\DaveReid\DrushHelper\Command\MaintEnableCommand|\DaveReid\DrushHelper\Command\MaintDisableCommand> $class
    *   The command class.
    * @param array<string, mixed> $input
    *   The arguments and options.

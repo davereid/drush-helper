@@ -11,6 +11,9 @@ use Drush\Drush;
 
 /**
  * Additional Drupal commands.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 class DrupalDrushCommands extends DrushCommands {
 

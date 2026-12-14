@@ -19,6 +19,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * Unlike the Drush command, it indexes several pages in one process: dr has
  * no way to start itself again.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'search:index', description: 'Indexes search pages, like a cron run does.')]
 final class SearchIndexCommand extends Command {

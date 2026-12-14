@@ -11,7 +11,7 @@ if find "$dir/web" -name search_node.info.yml | grep -q .; then
   modules=(search_node "${modules[@]}")
 fi
 for module in "${modules[@]}"; do
-  if [ "$drush_version" -lt 15 ]; then
+  if $has_drush; then
     "$drush" --yes pm:install "$module"
   else
     # --yes also installs dependencies, which --no-interaction refuses.
@@ -48,7 +48,7 @@ check_search() {
   expect_search "$cmd" node_search 0 5
 }
 
-if [ "$drush_version" -lt 15 ]; then
+if $has_drush; then
   check_search "$drush" --yes
 fi
 if [ -x "$dr" ]; then

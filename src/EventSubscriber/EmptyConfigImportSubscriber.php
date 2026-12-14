@@ -31,6 +31,9 @@ use Symfony\Component\EventDispatcher\EventSubscriberInterface;
  *   sync, in https://www.drupal.org/project/drupal/issues/3646468.
  *
  * @see \Drupal\system\SystemConfigSubscriber::onConfigImporterValidateNotEmpty()
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class EmptyConfigImportSubscriber implements EventSubscriberInterface {
 

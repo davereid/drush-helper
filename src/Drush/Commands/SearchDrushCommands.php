@@ -19,6 +19,9 @@ use Drush\SiteAlias\SiteAliasManagerAwareInterface;
  * Commands for core's Search module, for Drush 12 to 14.
  *
  * Drush 15 runs the same commands on core's dr: see src/Command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAwareInterface {
 

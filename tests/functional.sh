@@ -1,12 +1,18 @@
 #!/usr/bin/env bash
 # Installs this package into a new Drupal project, checks drupal:installed's exit codes, then runs tests/checks.
 # Usage: DRUPAL_VERSION=11 DRUSH_VERSION=13 [CHECKS="helpers"] tests/functional.sh
+# DRUSH_VERSION=none installs no Drush, for sites that only use core's dr.
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
 dir=$(mktemp -d)
 trap 'chmod -R u+w "$dir"; rm -rf "$dir"' EXIT
 drush_version=${DRUSH_VERSION:-13}
+# Whether there's a drush command: Drush 15 has none, and adds its commands to core's dr.
+has_drush=false
+if [ "$drush_version" != none ] && [ "$drush_version" -lt 15 ]; then
+  has_drush=true
+fi
 
 composer create-project --no-interaction --no-install "drupal/recommended-project:^${DRUPAL_VERSION:-11}" "$dir"
 composer -d "$dir" config repositories.local path "$repo"
@@ -18,11 +24,18 @@ fi
 if [ "$drush_version" = 15 ]; then
   composer -d "$dir" config minimum-stability RC
 fi
-composer -d "$dir" require --no-interaction "drush/drush:^$drush_version" 'davereid/drush-helper:*@dev'
+if [ "$drush_version" = none ]; then
+  composer -d "$dir" require --no-interaction 'davereid/drush-helper:*@dev'
+  if [ -d "$dir/vendor/drush/drush" ]; then
+    echo "FAIL: installing this package installed Drush" >&2
+    exit 1
+  fi
+else
+  composer -d "$dir" require --no-interaction "drush/drush:^$drush_version" 'davereid/drush-helper:*@dev'
+fi
 
-# Drush 15 has no drush command of its own: it adds its commands to core's dr.
 drush="$dir/vendor/bin/drush"
-if [ "$drush_version" -lt 15 ]; then
+if $has_drush; then
   # Fails if Drush doesn't discover the command, so the exit code checks below can't pass by accident.
   "$drush" help drupal:installed >/dev/null
 
@@ -56,7 +69,7 @@ if [ -x "$dr" ]; then
   fi
 fi
 
-if [ "$drush_version" -lt 15 ]; then
+if $has_drush; then
   "$drush" site:install --yes minimal
   "$drush" drupal:installed
 else

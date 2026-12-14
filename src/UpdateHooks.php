@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * Drupal records the hooks that have run in a key/value list. Resetting one
  * removes it from that list, so updatedb or deploy:hook runs it again.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class UpdateHooks {
 
