@@ -71,6 +71,8 @@ final class Sessions {
    *
    * @throws \InvalidArgumentException
    *   When $table is TRUE and a module replaced core's session repository.
+   * @throws \RuntimeException
+   *   When a replaced session repository fails to log out each user.
    */
   public function logoutAll(bool $table = FALSE, ?StyleInterface $io = NULL): string {
     $this->checkTable($table);
@@ -82,6 +84,9 @@ final class Sessions {
     }
     catch (\Exception $e) {
       $io?->progressFinish();
+      if ($this->isRepositoryReplaced()) {
+        throw new \RuntimeException(sprintf('Could not log out each user, and %s replaced core\'s session repository, so the sessions table may not hold their sessions: %s', get_class($this->repository), $e->getMessage()), 0, $e);
+      }
       $this->logger->warning('Could not log out each user, so emptied the sessions table instead: @message', ['@message' => $e->getMessage()]);
       return $this->deleteTable();
     }
@@ -101,13 +106,22 @@ final class Sessions {
   }
 
   /**
+   * Whether a module replaced core's session repository.
+   *
+   * Sessions may then be stored somewhere other than the sessions table.
+   */
+  private function isRepositoryReplaced(): bool {
+    return $this->repository && !$this->repository instanceof UserSessionRepository;
+  }
+
+  /**
    * Checks that the sessions table holds the sessions, when it's to be used.
    *
    * @throws \InvalidArgumentException
    *   When $table is TRUE and a module replaced core's session repository.
    */
   private function checkTable(bool $table): void {
-    if ($table && $this->repository && !$this->repository instanceof UserSessionRepository) {
+    if ($table && $this->isRepositoryReplaced()) {
       throw new \InvalidArgumentException(sprintf('--table only works with core\'s session repository, but %s replaced it, so sessions may not be in the sessions table.', get_class($this->repository)));
     }
   }
@@ -200,7 +214,7 @@ final class Sessions {
    *   so sessions may be stored somewhere else.
    */
   private function getSessionUids(bool $table, ?array $only = NULL): ?array {
-    if (!$table && $this->repository && !$this->repository instanceof UserSessionRepository) {
+    if (!$table && $this->isRepositoryReplaced()) {
       return NULL;
     }
     // Core's session handler creates the table when it first saves a session.

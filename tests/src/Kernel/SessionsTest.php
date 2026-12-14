@@ -8,6 +8,7 @@ use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\Sessions;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Session\UserSessionRepository;
 use Drupal\Core\Session\UserSessionRepositoryInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\user\Entity\User;
@@ -178,7 +179,8 @@ final class SessionsTest extends KernelTestBase {
     $this->assertSame(2, $this->countSessions());
     $this->assertSame([], $this->getLogs());
 
-    // When logging out each user fails, it empties the sessions table instead.
+    // When a replaced repository fails, it fails too: the sessions table may
+    // not hold the sessions.
     $failing = new class() implements UserSessionRepositoryInterface {
 
       /**
@@ -190,6 +192,21 @@ final class SessionsTest extends KernelTestBase {
 
     };
     $this->createSessions();
+    $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $failing);
+    try {
+      $sessions->logoutAll();
+      $this->fail('A failing replaced repository should fail.');
+    }
+    catch (\RuntimeException $e) {
+      $this->assertStringContainsString('replaced core\'s session repository, so the sessions table may not hold their sessions: Pending entity updates.', $e->getMessage());
+    }
+    $this->assertSame(2, $this->countSessions());
+    $this->assertSame([], $this->getLogs());
+
+    // When core's repository fails, it empties the sessions table instead.
+    // Core's class is readonly, so a mock stands in for a subclass.
+    $failing = $this->createMock(UserSessionRepository::class);
+    $failing->method('deleteAll')->willThrowException(new \RuntimeException('Pending entity updates.'));
     $sessions = new Sessions($this->container->get('database'), $this->container->get('entity_type.manager'), $this->container->get('logger.factory')->get('user'), $failing);
     $this->assertSame('deleted 2 sessions', $sessions->logoutAll());
     $this->assertSame(0, $this->countSessions());
