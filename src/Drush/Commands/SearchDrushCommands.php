@@ -6,6 +6,7 @@ namespace DaveReid\DrushHelper\Drush\Commands;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Consolidation\SiteAlias\SiteAliasManagerAwareTrait;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\DrushHelper;
 use DaveReid\DrushHelper\SearchPages;
 use Drush\Attributes as CLI;
@@ -22,6 +23,7 @@ use Drush\SiteAlias\SiteAliasManagerAwareInterface;
 class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAwareInterface {
 
   use SiteAliasManagerAwareTrait;
+  use DrushOutputTrait;
 
   /**
    * Shows how many items each search page has indexed and has remaining.
@@ -90,7 +92,7 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
       return;
     }
     foreach ($pages as $id => $page) {
-      $search->index($this->io(), $id, $page, $limit);
+      $this->success($search->index($this->io(), $id, $page, $limit));
     }
   }
 
@@ -117,7 +119,7 @@ class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAware
       throw new UserAbortException();
     }
     foreach ($pages as $id => $page) {
-      $search->reset($this->io(), $id, $page, (bool) $options['clear']);
+      $this->success($search->reset($id, $page, (bool) $options['clear']));
     }
   }
 

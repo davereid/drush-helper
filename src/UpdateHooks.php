@@ -213,7 +213,7 @@ final class UpdateHooks {
   public function reset(string ...$functions): void {
     $this->keyValue->set('existing_updates', array_values(array_diff($this->getDone(), $functions)));
     foreach ($functions as $function) {
-      $this->logger->notice('Reset @function, so it runs again.', ['@function' => $function]);
+      $this->logger->info('Reset @function, so it runs again.', ['@function' => $function]);
     }
   }
 

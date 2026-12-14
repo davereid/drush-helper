@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Drush\Commands;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\SchemaVersions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -17,6 +18,8 @@ use Drush\Exceptions\UserAbortException;
  * Drush 15 runs the same commands on core's dr: see src/Command.
  */
 class SchemaDrushCommands extends DrushCommands {
+
+  use DrushOutputTrait;
 
   /**
    * Lists schema versions, with newest and last removed updates.
@@ -73,7 +76,7 @@ class SchemaDrushCommands extends DrushCommands {
     $current = $schema->get($module);
     $version = $schema->chooseVersion($this->io(), $interactive, $module, $version);
     if ($version === $current) {
-      $this->io()->success(sprintf('%s is already at schema version %d.', $module, $current));
+      $this->success(sprintf('%s is already at schema version %d.', $module, $current));
       return;
     }
     if (!$this->io()->confirm(sprintf('Set %s from schema version %d to %d?', $module, $current, $version))) {
@@ -82,7 +85,7 @@ class SchemaDrushCommands extends DrushCommands {
     if (!$this->getConfig()->simulate()) {
       $schema->set($module, $version);
     }
-    $this->io()->success(sprintf('Set %s from schema version %d to %d.', $module, $current, $version));
+    $this->success(sprintf('Set %s from schema version %d to %d.', $module, $current, $version));
   }
 
   /**
@@ -103,7 +106,7 @@ class SchemaDrushCommands extends DrushCommands {
     $schema = $this->schema();
     $modules = $schema->getModulesToDelete($this->io(), $this->input()->isInteractive(), $module);
     if (!$modules) {
-      $this->io()->success('No removed modules have schema versions.');
+      $this->success('No removed modules have schema versions.');
       return;
     }
     $list = $schema->describe(...$modules);
@@ -113,7 +116,7 @@ class SchemaDrushCommands extends DrushCommands {
     if (!$this->getConfig()->simulate()) {
       $schema->delete(...$modules);
     }
-    $this->io()->success(sprintf('Deleted the schema versions of %s.', $list));
+    $this->success(sprintf('Deleted the schema versions of %s.', $list));
   }
 
   /**

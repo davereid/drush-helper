@@ -53,7 +53,7 @@ final class SearchIndexCommand extends Command {
     $limit = SearchPages::parseLimit($input->getOption('limit'));
     $search = SearchPages::create($this->container);
     foreach ($search->choosePages($io, $input->isInteractive(), $input->getArgument('pageId'), $input->getOption('all')) as $id => $page) {
-      $search->index($io, $id, $page, $limit);
+      $io->success($search->index($io, $id, $page, $limit));
     }
     return self::SUCCESS;
   }

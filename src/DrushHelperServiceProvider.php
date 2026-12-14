@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper;
 
 use DaveReid\DrushHelper\Command\DrupalInstalledCommand;
+use DaveReid\DrushHelper\Command\MaintEnableCommand;
 use DaveReid\DrushHelper\Command\SchemaDeleteCommand;
 use DaveReid\DrushHelper\Command\SchemaGetCommand;
 use DaveReid\DrushHelper\Command\SchemaListCommand;
@@ -14,9 +15,12 @@ use DaveReid\DrushHelper\Command\SearchResetCommand;
 use DaveReid\DrushHelper\Command\SearchStatusCommand;
 use DaveReid\DrushHelper\Command\UpdateHookListCommand;
 use DaveReid\DrushHelper\Command\UpdateHookResetCommand;
+use DaveReid\DrushHelper\Command\UserLogoutCommand;
 use DaveReid\DrushHelper\EventSubscriber\EmptyConfigImportSubscriber;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\DependencyInjection\ServiceModifierInterface;
 use Drupal\Core\DependencyInjection\ServiceProviderInterface;
+use Symfony\Component\DependencyInjection\Definition;
 use Symfony\Component\DependencyInjection\Reference;
 
 /**
@@ -28,7 +32,7 @@ use Symfony\Component\DependencyInjection\Reference;
  * Core only discovers dr commands in enabled modules, so src/autoload.php
  * registers this provider instead, as Drush 15 does.
  */
-final class DrushHelperServiceProvider implements ServiceProviderInterface {
+final class DrushHelperServiceProvider implements ServiceProviderInterface, ServiceModifierInterface {
 
   /**
    * {@inheritdoc}
@@ -67,6 +71,7 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
       SearchStatusCommand::class,
       SearchIndexCommand::class,
       SearchResetCommand::class,
+      UserLogoutCommand::class,
     ];
     foreach ($classes as $class) {
       $container->register($class, $class)
@@ -78,6 +83,25 @@ final class DrushHelperServiceProvider implements ServiceProviderInterface {
     $container->register(EmptyConfigImportSubscriber::class, EmptyConfigImportSubscriber::class)
       ->setArguments([new Reference('config.storage'), new Reference('logger.factory')])
       ->addTag('event_subscriber');
+  }
+
+  /**
+   * {@inheritdoc}
+   *
+   * Runs after every provider's register(), so maint:enable can take the place
+   * of Drush 15's, or core's once it has one, and add --no-logout.
+   */
+  public function alter(ContainerBuilder $container): void {
+    $definition = (new Definition(MaintEnableCommand::class, [new Reference('service_container')]))
+      ->setPublic(TRUE)
+      ->addTag('console.command');
+    foreach (['Drupal\system\Command\MaintEnableCommand', 'Drush\Doctor\Commands\maint\MaintEnableCommand'] as $id) {
+      if ($container->hasDefinition($id)) {
+        $container->setDefinition($id, $definition);
+        return;
+      }
+    }
+    $container->setDefinition(MaintEnableCommand::class, $definition);
   }
 
 }
