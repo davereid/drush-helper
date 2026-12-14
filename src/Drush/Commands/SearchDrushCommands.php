@@ -6,7 +6,7 @@ namespace DaveReid\DrushHelper\Drush\Commands;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
 use Consolidation\SiteAlias\SiteAliasManagerAwareTrait;
-use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\DrushHelper;
 use DaveReid\DrushHelper\SearchPages;
 use Drush\Attributes as CLI;
@@ -23,7 +23,7 @@ use Drush\SiteAlias\SiteAliasManagerAwareInterface;
 class SearchDrushCommands extends DrushCommands implements SiteAliasManagerAwareInterface {
 
   use SiteAliasManagerAwareTrait;
-  use SuccessMessageTrait;
+  use DrushOutputTrait;
 
   /**
    * Shows how many items each search page has indexed and has remaining.

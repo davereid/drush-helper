@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Drush\Commands;
 
 use DaveReid\DrushHelper\Command\UserLogoutCommand;
-use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\Sessions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -19,7 +19,7 @@ use Drush\Exceptions\UserAbortException;
  */
 class UserDrushCommands extends DrushCommands {
 
-  use SuccessMessageTrait;
+  use DrushOutputTrait;
 
   /**
    * Logs users out, by deleting their sessions.
@@ -54,7 +54,7 @@ class UserDrushCommands extends DrushCommands {
     $sessions->checkOptions($all, (bool) $options['table'], $names, (string) $options['uid'], (string) $options['mail']);
     if (!$all) {
       foreach ($sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table']) as $name => $hadSession) {
-        $hadSession ? $this->success(sprintf('Logged out user: %s', $name)) : $this->io()->note(sprintf('%s had no session.', $name));
+        $hadSession ? $this->success(sprintf('Logged out user: %s', $name)) : $this->notice(sprintf('%s had no session.', $name));
       }
       return;
     }

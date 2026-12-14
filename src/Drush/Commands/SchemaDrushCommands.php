@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Drush\Commands;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
-use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\SchemaVersions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -19,7 +19,7 @@ use Drush\Exceptions\UserAbortException;
  */
 class SchemaDrushCommands extends DrushCommands {
 
-  use SuccessMessageTrait;
+  use DrushOutputTrait;
 
   /**
    * Lists schema versions, with newest and last removed updates.

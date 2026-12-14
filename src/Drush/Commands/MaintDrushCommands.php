@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace DaveReid\DrushHelper\Drush\Commands;
 
-use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
+use DaveReid\DrushHelper\Drush\DrushOutputTrait;
 use DaveReid\DrushHelper\Sessions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -18,7 +18,7 @@ use Drush\Commands\DrushCommands;
  */
 class MaintDrushCommands extends DrushCommands {
 
-  use SuccessMessageTrait;
+  use DrushOutputTrait;
 
   /**
    * Puts the site into maintenance mode, and logs every user out.
