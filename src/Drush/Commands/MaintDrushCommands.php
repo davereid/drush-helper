@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Drush\Commands;
 
 use DaveReid\DrushHelper\Command\UserLogoutCommand;
+use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
 use DaveReid\DrushHelper\Sessions;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -18,6 +19,8 @@ use Drush\Exceptions\UserAbortException;
  * runs maint:enable and user:logout on core's dr: see src/Command.
  */
 class MaintDrushCommands extends DrushCommands {
+
+  use SuccessMessageTrait;
 
   /**
    * Puts the site into maintenance mode, and logs every user out.
@@ -33,10 +36,10 @@ class MaintDrushCommands extends DrushCommands {
     \Drupal::state()->set('system.maintenance_mode', TRUE);
     if ($options['logout']) {
       $result = Sessions::create(\Drupal::getContainer())->logoutAll(io: $this->io());
-      $this->io()->success(sprintf('The site is in maintenance mode, and all users are logged out: %s.', $result));
+      $this->success(sprintf('The site is in maintenance mode, and all users are logged out: %s.', $result));
     }
     else {
-      $this->io()->success('The site is in maintenance mode.');
+      $this->success('The site is in maintenance mode.');
     }
   }
 
@@ -47,7 +50,7 @@ class MaintDrushCommands extends DrushCommands {
   #[CLI\Bootstrap(DrupalBootLevels::FULL)]
   public function disable(): void {
     \Drupal::state()->set('system.maintenance_mode', FALSE);
-    $this->io()->success('The site is out of maintenance mode.');
+    $this->success('The site is out of maintenance mode.');
   }
 
   /**
@@ -83,14 +86,14 @@ class MaintDrushCommands extends DrushCommands {
     Sessions::checkOptions($all, $names, (string) $options['uid'], (string) $options['mail']);
     if (!$all) {
       foreach ($sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table']) as $name) {
-        $this->io()->success(sprintf('Logged out user: %s', $name));
+        $this->success(sprintf('Logged out user: %s', $name));
       }
       return;
     }
     if (!$this->io()->confirm('Log every user out?')) {
       throw new UserAbortException();
     }
-    $this->io()->success(sprintf('Logged out all users: %s.', $sessions->logoutAll((bool) $options['table'], $this->io())));
+    $this->success(sprintf('Logged out all users: %s.', $sessions->logoutAll((bool) $options['table'], $this->io())));
   }
 
 }

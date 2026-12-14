@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DaveReid\DrushHelper\Drush\Commands;
 
 use Consolidation\OutputFormatters\StructuredData\RowsOfFields;
+use DaveReid\DrushHelper\Drush\SuccessMessageTrait;
 use DaveReid\DrushHelper\UpdateHooks;
 use Drush\Attributes as CLI;
 use Drush\Boot\DrupalBootLevels;
@@ -17,6 +18,8 @@ use Drush\Exceptions\UserAbortException;
  * Drush 15 runs the same commands on core's dr: see src/Command.
  */
 class UpdateHookDrushCommands extends DrushCommands {
+
+  use SuccessMessageTrait;
 
   /**
    * Lists post-update hooks: the ones that have run, then pending ones.
@@ -87,7 +90,7 @@ class UpdateHookDrushCommands extends DrushCommands {
     if (!$this->getConfig()->simulate()) {
       $hooks->reset(...$functions);
     }
-    $this->io()->success(sprintf('Reset %s, so they run again.', $list));
+    $this->success(sprintf('Reset %s, so they run again.', $list));
   }
 
   /**
