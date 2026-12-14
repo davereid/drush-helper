@@ -82,7 +82,9 @@ class MaintDrushCommands extends DrushCommands {
     $all = (bool) $options['all'];
     Sessions::checkOptions($all, $names, (string) $options['uid'], (string) $options['mail']);
     if (!$all) {
-      $this->io()->success(sprintf('Logged out %s.', $sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table'])));
+      foreach ($sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table']) as $name) {
+        $this->io()->success(sprintf('Logged out user: %s', $name));
+      }
       return;
     }
     if (!$this->io()->confirm('Log every user out?')) {

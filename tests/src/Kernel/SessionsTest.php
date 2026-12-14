@@ -94,7 +94,7 @@ final class SessionsTest extends KernelTestBase {
       $this->createSessions();
       $tester = $this->runCommand(UserLogoutCommand::class, $input);
       $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
-      $this->assertStringContainsString('Logged out editor.', $tester->getDisplay());
+      $this->assertStringContainsString('Logged out user: editor', $tester->getDisplay());
       // The anonymous user's session is left.
       $this->assertSame(1, $this->countSessions());
       $this->assertSame(['Logged out editor.'], $this->getLogs());

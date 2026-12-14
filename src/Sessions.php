@@ -51,7 +51,7 @@ final class Sessions {
   }
 
   /**
-   * Logs every user out, and records a notice in the user log.
+   * Logs every user out, and records it in the user log.
    *
    * On Drupal 11.4 and later, this deletes each user's sessions through core's
    * session repository, so sites that store sessions elsewhere are covered if
@@ -95,7 +95,7 @@ final class Sessions {
   }
 
   /**
-   * Logs out the users named, and records a notice in the user log for each.
+   * Logs out the users named, and records each in the user log.
    *
    * @param string $names
    *   A comma-separated list of user names.
@@ -107,13 +107,13 @@ final class Sessions {
    *   TRUE to delete their rows of the sessions table in one query, even when
    *   the session repository is available.
    *
-   * @return string
-   *   The names of the users logged out, e.g. "editor, admin".
+   * @return string[]
+   *   The names of the users logged out, keyed by user ID.
    *
    * @throws \InvalidArgumentException
    *   When no user is given, or one of them doesn't exist.
    */
-  public function logout(string $names = '', string $uids = '', string $mails = '', bool $table = FALSE): string {
+  public function logout(string $names = '', string $uids = '', string $mails = '', bool $table = FALSE): array {
     $storage = $this->entityTypeManager->getStorage('user');
     $accounts = [];
     $missing = [];
@@ -150,23 +150,23 @@ final class Sessions {
       }
     }
     foreach ($accounts as $name) {
-      $this->logger->notice('Logged out @name.', ['@name' => $name]);
+      $this->logger->info('Logged out @name.', ['@name' => $name]);
     }
-    return implode(', ', $accounts);
+    return $accounts;
   }
 
   /**
-   * Deletes every row of the sessions table, and logs a notice.
+   * Deletes every row of the sessions table, and logs it.
    */
   private function deleteTable(): string {
     // Core's session handler creates the table when it first saves a session.
     $count = $this->database->schema()->tableExists('sessions') ? (int) $this->database->delete('sessions')->execute() : 0;
-    $this->logger->notice('Logged out all users: deleted @count sessions.', ['@count' => $count]);
+    $this->logger->info('Logged out all users: deleted @count sessions.', ['@count' => $count]);
     return sprintf('deleted %d sessions', $count);
   }
 
   /**
-   * Logs out each user through the session repository, and logs a notice.
+   * Logs out each user through the session repository, and logs it.
    */
   private function logoutEach(UserSessionRepositoryInterface $repository, ?StyleInterface $io): string {
     $storage = $this->entityTypeManager->getStorage('user');
@@ -185,7 +185,7 @@ final class Sessions {
       $io?->progressAdvance(count($uids));
     } while (count($uids) === self::CHUNK_SIZE);
     $io?->progressFinish();
-    $this->logger->notice('Logged out all users: logged out @count accounts.', ['@count' => $count]);
+    $this->logger->info('Logged out all users: logged out @count accounts.', ['@count' => $count]);
     return sprintf('logged out %d accounts', $count);
   }
 
