@@ -16,6 +16,9 @@ use Drush\Exceptions\UserAbortException;
  * Lists, gets, sets and deletes modules' schema versions, for Drush 12 to 14.
  *
  * Drush 15 runs the same commands on core's dr: see src/Command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 class SchemaDrushCommands extends DrushCommands {
 

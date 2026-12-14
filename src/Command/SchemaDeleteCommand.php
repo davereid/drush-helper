@@ -15,6 +15,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Deletes modules' schema versions, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(
   name: 'updatedb:schema-delete',

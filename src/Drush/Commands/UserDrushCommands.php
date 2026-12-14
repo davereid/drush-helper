@@ -16,6 +16,9 @@ use Drush\Exceptions\UserAbortException;
  * User commands, for Drush 12 to 14.
  *
  * Drush 15 runs user:logout on core's dr: see src/Command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 class UserDrushCommands extends DrushCommands {
 

@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Logs users out, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'user:logout', description: 'Logs users out, by deleting their sessions.')]
 final class UserLogoutCommand extends Command {

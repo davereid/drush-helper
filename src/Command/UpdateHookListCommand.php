@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * DrushHelperServiceProvider registers it as updatedb:post-update-list and
  * deploy:hook-list.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class UpdateHookListCommand extends Command {
 

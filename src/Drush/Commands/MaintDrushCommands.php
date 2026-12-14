@@ -15,6 +15,9 @@ use Drush\Commands\DrushCommands;
  *
  * The maint:enable and maint:disable commands use Drush 15's names. Drush 15
  * runs maint:enable on core's dr: see src/Command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 class MaintDrushCommands extends DrushCommands {
 

@@ -14,6 +14,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Logs users out.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class Sessions {
 

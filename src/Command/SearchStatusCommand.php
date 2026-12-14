@@ -15,6 +15,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Shows search pages' index status, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'search:status', description: 'Shows how many items each search page has indexed and has remaining.')]
 final class SearchStatusCommand extends Command {

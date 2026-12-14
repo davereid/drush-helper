@@ -17,6 +17,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * DrushHelperServiceProvider registers it as updatedb:post-update-reset and
  * deploy:hook-reset.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class UpdateHookResetCommand extends Command {
 

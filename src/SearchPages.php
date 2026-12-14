@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  * The search commands for Drush 12 to 14 and for core's dr share it. Search
  * pages are loaded as config entities, so it works without the Search module's
  * services.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class SearchPages {
 

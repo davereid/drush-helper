@@ -11,6 +11,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Checks if Drupal is installed, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'drupal:installed', description: 'Checks if Drupal is installed.')]
 final class DrupalInstalledCommand extends Command {

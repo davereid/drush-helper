@@ -16,6 +16,9 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
  * Marks search pages for reindexing, for Drupal core's dr command.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 #[AsCommand(name: 'search:reset', description: 'Marks search pages for reindexing, or empties their index.')]
 final class SearchResetCommand extends Command {

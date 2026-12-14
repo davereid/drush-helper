@@ -31,6 +31,9 @@ use Symfony\Component\DependencyInjection\Reference;
  *
  * Core only discovers dr commands in enabled modules, so src/autoload.php
  * registers this provider instead, as Drush 15 does.
+ *
+ * @internal
+ *   The commands are the API, not this class.
  */
 final class DrushHelperServiceProvider implements ServiceProviderInterface, ServiceModifierInterface {
 
