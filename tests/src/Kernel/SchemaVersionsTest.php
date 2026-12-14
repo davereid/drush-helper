@@ -176,19 +176,19 @@ final class SchemaVersionsTest extends KernelTestBase {
     $this->registry()->setInstalledVersion('also_gone', 8000);
 
     $tester = $this->runCommand(SchemaDeleteCommand::class, [], ['gone', 'yes']);
-    $this->assertMatchesRegularExpression('/\[all +\] All\s+\[also_gone\] also_gone\s+\[gone +\] gone/', $tester->getDisplay());
+    $this->assertMatchesRegularExpression('/\[\* +\] All\s+\[also_gone\] also_gone\s+\[gone +\] gone/', $tester->getDisplay());
     $this->assertSame(['also_gone'], array_keys(array_diff_key($this->registry()->getAllInstalledVersions(), $this->container->get('module_handler')->getModuleList())));
     $this->assertSame(['Deleted the schema version of gone, which was 9001.'], $this->getLogs());
 
     $this->registry()->setInstalledVersion('gone', 9001);
-    $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+    $this->runCommand(SchemaDeleteCommand::class, [], ['*', 'yes']);
     $this->assertSame([
       'Deleted the schema version of also_gone, which was 8000.',
       'Deleted the schema version of gone, which was 9001.',
     ], $this->getLogs());
     $this->assertSame([], array_diff_key($this->registry()->getAllInstalledVersions(), $this->container->get('module_handler')->getModuleList()));
 
-    $tester = $this->runCommand(SchemaDeleteCommand::class, [], ['all', 'yes']);
+    $tester = $this->runCommand(SchemaDeleteCommand::class, [], ['*', 'yes']);
     $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
     $this->assertStringContainsString('No removed modules have schema versions.', $tester->getDisplay());
 

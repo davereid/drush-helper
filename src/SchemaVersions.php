@@ -200,9 +200,10 @@ final class SchemaVersions {
     if (!$removed || !$interactive) {
       return $removed;
     }
-    // Keyed by module, since choice() returns the selected keys.
-    $selected = (array) $io->choice('Choose the removed modules whose schema versions to delete', ['all' => 'All'] + array_combine($removed, $removed), NULL, TRUE);
-    return in_array('all', $selected, TRUE) ? $removed : array_values($selected);
+    // Keyed by module, since choice() returns the selected keys. "*" for all,
+    // since a module can be named "all".
+    $selected = (array) $io->choice('Choose the removed modules whose schema versions to delete', ['*' => 'All'] + array_combine($removed, $removed), NULL, TRUE);
+    return in_array('*', $selected, TRUE) ? $removed : array_values($selected);
   }
 
   /**

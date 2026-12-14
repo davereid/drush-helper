@@ -120,6 +120,8 @@ final class SessionsTest extends KernelTestBase {
     $errors = [
       'Give the user names, --uid, or --mail of the users to log out, or --all.' => [],
       'No user matches nobody, 99.' => ['names' => 'editor,nobody', '--uid' => '99'],
+      // The anonymous user, and IDs that aren't numbers.
+      'No user matches 0, abc.' => ['--uid' => '0,abc'],
       'Give either --all or the users to log out, not both.' => ['names' => 'editor', '--all' => TRUE],
     ];
     foreach ($errors as $message => $input) {
