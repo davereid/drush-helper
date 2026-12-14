@@ -116,12 +116,19 @@ final class SessionsTest extends KernelTestBase {
     $this->assertSame(1, $this->countSessions());
     $this->assertSame(['Logged out editor.'], $this->getLogs());
 
+    // User 0 holds anonymous visitors' sessions.
+    $this->createSessions();
+    $tester = $this->runCommand(UserLogoutCommand::class, ['--uid' => '0']);
+    $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+    $this->assertStringContainsString('Logged out user: anonymous users', $tester->getDisplay());
+    $this->assertSame(1, $this->countSessions());
+    $this->assertSame(['Logged out anonymous users.'], $this->getLogs());
+
     $this->createSessions();
     $errors = [
       'Give the user names, --uid, or --mail of the users to log out, or --all.' => [],
       'No user matches nobody, 99.' => ['names' => 'editor,nobody', '--uid' => '99'],
-      // The anonymous user, and IDs that aren't numbers.
-      'No user matches 0, abc.' => ['--uid' => '0,abc'],
+      'No user matches abc, -1.' => ['--uid' => 'abc,-1'],
       'Give either --all or the users to log out, not both.' => ['names' => 'editor', '--all' => TRUE],
     ];
     foreach ($errors as $message => $input) {

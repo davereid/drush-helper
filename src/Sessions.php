@@ -163,12 +163,13 @@ final class Sessions {
     ];
     foreach ($lookups as $property => $values) {
       foreach (array_filter(array_map('trim', explode(',', $values)), fn (string $value) => $value !== '') as $value) {
-        // User 0 is anonymous, and other databases reject non-numeric IDs.
-        $matches = $property === 'uid' && filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === FALSE
+        // Other databases than SQLite reject non-numeric IDs.
+        $matches = $property === 'uid' && filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]) === FALSE
           ? []
           : $storage->loadByProperties([$property => $value]);
         if ($account = reset($matches)) {
-          $accounts[(int) $account->id()] = $account->getAccountName();
+          // User 0 has no name, and holds anonymous visitors' sessions.
+          $accounts[(int) $account->id()] = $account->isAnonymous() ? 'anonymous users' : $account->getAccountName();
         }
         else {
           $missing[] = $value;
