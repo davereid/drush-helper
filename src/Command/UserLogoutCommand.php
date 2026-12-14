@@ -27,7 +27,7 @@ final class UserLogoutCommand extends Command {
   public const UID_HELP = 'A comma-separated list of user IDs (an alternative to names).';
   public const MAIL_HELP = 'A comma-separated list of email addresses (an alternative to names).';
   public const ALL_HELP = 'Log every user out, after asking.';
-  public const TABLE_HELP = 'Delete rows of the sessions table in one query, instead of logging out each user through core\'s session repository. Faster, but only for sessions stored in the database.';
+  public const TABLE_HELP = 'Delete rows of the sessions table in one query, instead of logging out each user through core\'s session repository. Faster, but fails when a module has replaced core\'s session repository.';
 
   /**
    * Constructs the command.
@@ -68,7 +68,7 @@ final class UserLogoutCommand extends Command {
       $input->getOption('table'),
     ];
     try {
-      Sessions::checkOptions($all, $names, $uids, $mails);
+      $sessions->checkOptions($all, $table, $names, $uids, $mails);
       if (!$all) {
         foreach ($sessions->logout($names, $uids, $mails, $table) as $name => $hadSession) {
           $hadSession ? $io->success(sprintf('Logged out user: %s', $name)) : $io->note(sprintf('%s had no session.', $name));

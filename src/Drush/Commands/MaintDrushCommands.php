@@ -83,7 +83,7 @@ class MaintDrushCommands extends DrushCommands {
   ): void {
     $sessions = Sessions::create(\Drupal::getContainer());
     $all = (bool) $options['all'];
-    Sessions::checkOptions($all, $names, (string) $options['uid'], (string) $options['mail']);
+    $sessions->checkOptions($all, (bool) $options['table'], $names, (string) $options['uid'], (string) $options['mail']);
     if (!$all) {
       foreach ($sessions->logout($names, (string) $options['uid'], (string) $options['mail'], (bool) $options['table']) as $name => $hadSession) {
         $hadSession ? $this->success(sprintf('Logged out user: %s', $name)) : $this->io()->note(sprintf('%s had no session.', $name));

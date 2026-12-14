@@ -159,6 +159,25 @@ final class SessionsTest extends KernelTestBase {
     $this->assertSame([0, 5, 6], $repository->uids);
     $this->assertSame(['Logged out all users: logged out 3 accounts.'], $this->getLogs());
 
+    // --table fails, since sessions may not be in the sessions table.
+    $this->createSessions();
+    $calls = [
+      fn () => $sessions->checkOptions(FALSE, TRUE, 'editor', '', ''),
+      fn () => $sessions->logout('editor', table: TRUE),
+      fn () => $sessions->logoutAll(TRUE),
+    ];
+    foreach ($calls as $call) {
+      try {
+        $call();
+        $this->fail('--table with a replaced session repository should fail.');
+      }
+      catch (\InvalidArgumentException $e) {
+        $this->assertStringContainsString('--table only works with core\'s session repository', $e->getMessage());
+      }
+    }
+    $this->assertSame(2, $this->countSessions());
+    $this->assertSame([], $this->getLogs());
+
     // When logging out each user fails, it empties the sessions table instead.
     $failing = new class() implements UserSessionRepositoryInterface {
 

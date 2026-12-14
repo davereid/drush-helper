@@ -68,8 +68,12 @@ final class Sessions {
    *
    * @return string
    *   What was done, e.g. "deleted 3 sessions" or "logged out 5 accounts".
+   *
+   * @throws \InvalidArgumentException
+   *   When $table is TRUE and a module replaced core's session repository.
    */
   public function logoutAll(bool $table = FALSE, ?StyleInterface $io = NULL): string {
+    $this->checkTable($table);
     if ($table || !$this->repository) {
       return $this->deleteTable();
     }
@@ -84,14 +88,27 @@ final class Sessions {
   }
 
   /**
-   * Checks that a logout command was given --all or users, but not both.
+   * Checks a logout command's options, before it asks for confirmation.
    *
    * @throws \InvalidArgumentException
-   *   When --all comes with users.
+   *   When --all comes with users, or --table can't reach the sessions.
    */
-  public static function checkOptions(bool $all, string $names, string $uids, string $mails): void {
+  public function checkOptions(bool $all, bool $table, string $names, string $uids, string $mails): void {
     if ($all && ($names . $uids . $mails) !== '') {
       throw new \InvalidArgumentException('Give either --all or the users to log out, not both.');
+    }
+    $this->checkTable($table);
+  }
+
+  /**
+   * Checks that the sessions table holds the sessions, when it's to be used.
+   *
+   * @throws \InvalidArgumentException
+   *   When $table is TRUE and a module replaced core's session repository.
+   */
+  private function checkTable(bool $table): void {
+    if ($table && $this->repository && !$this->repository instanceof UserSessionRepository) {
+      throw new \InvalidArgumentException(sprintf('--table only works with core\'s session repository, but %s replaced it, so sessions may not be in the sessions table.', get_class($this->repository)));
     }
   }
 
@@ -113,9 +130,11 @@ final class Sessions {
    *   had no session to log out.
    *
    * @throws \InvalidArgumentException
-   *   When no user is given, or one of them doesn't exist.
+   *   When no user is given, one of them doesn't exist, or $table is TRUE and
+   *   a module replaced core's session repository.
    */
   public function logout(string $names = '', string $uids = '', string $mails = '', bool $table = FALSE): array {
+    $this->checkTable($table);
     $storage = $this->entityTypeManager->getStorage('user');
     $accounts = [];
     $missing = [];
