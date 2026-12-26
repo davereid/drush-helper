@@ -19,7 +19,7 @@ runs:
         IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
         _WEB_ROOT: web
       run: |
-        curl -fsSL -o "$RUNNER_TEMP/expand_composer_json.php" https://git.drupalcode.org/project/gitlab_templates/-/raw/293f46e0989560d34acbef1ef0ffab02a6c950b8/scripts/expand_composer_json.php # 1.17.7
+        curl -fsSL -o "$RUNNER_TEMP/expand_composer_json.php" https://git.drupalcode.org/project/gitlab_templates/-/raw/2909e43b64d9747d38df97eceb01aed058388ad3/scripts/expand_composer_json.php # 1.17.8
         php "$RUNNER_TEMP/expand_composer_json.php" drush_helper
         # Drupal 12 moved the Search module from core to the drupal/search project.
         if [ "${DRUPAL_CORE#^}" -ge 12 ]; then
